@@ -62,7 +62,7 @@ export function Dial({
             strokeWidth={t.major ? 1.6 : t.mid ? 0.9 : 0.45}
           />
         ))}
-        {[0, 0.25, 0.5, 0.75, 1].map((f) => {
+        {[0, 0.5, 1].map((f) => {
           const a = ((-135 + f * 270) * Math.PI) / 180;
           return (
             <text key={f} x={r2(C + Math.sin(a) * (R - 26))} y={r2(C - Math.cos(a) * (R - 26) + 3)} textAnchor="middle" fill="#a8a399" fontSize="8" fontFamily="var(--font-label)">

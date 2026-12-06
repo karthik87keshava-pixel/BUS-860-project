@@ -251,7 +251,7 @@ export function CompareGrid({
                       type="button"
                       aria-expanded={isOpen}
                       onClick={() => setOpen((o) => ({ ...o, [s.id]: !isOpen }))}
-                      className="flex w-full items-center justify-between py-4 text-left text-lg font-semibold hover:text-accent"
+                      className="flex w-full items-center justify-between py-4 text-left font-display text-2xl font-normal hover:text-accent"
                     >
                       <span>
                         {s.title}
@@ -336,7 +336,7 @@ function ColumnHeader({ c, isLowest, basis, compact }: { c: Col; isLowest: boole
         <p className="mt-1 text-[10px] leading-tight text-muted">No free photo found for this model.</p>
       )}
       </div>
-      <h2 className={`pr-9 font-semibold leading-snug ${compact ? "truncate text-sm" : "mt-2 text-base"}`} title={name}>
+      <h2 className={`pr-9 font-display font-medium leading-snug ${compact ? "truncate text-base" : "mt-2 text-lg sm:text-xl"}`} title={name}>
         {name}
       </h2>
       <p className={`text-xs text-muted ${compact ? "hidden" : ""}`}>
@@ -382,7 +382,7 @@ function ColumnHeader({ c, isLowest, basis, compact }: { c: Col; isLowest: boole
           </div>
         )}
         {isLowest && (
-          <span className="rounded-full bg-accent px-2.5 py-1 text-xs font-semibold text-on-accent" title={basis === "running" ? "Lowest running costs" : "Lowest net cost"}>
+          <span className="label rounded-full border border-accent px-3 py-1 text-[0.62rem] text-accent" title={basis === "running" ? "Lowest running costs" : "Lowest net cost"}>
             Lowest cost
           </span>
         )}
@@ -420,7 +420,7 @@ function SummaryRows({
       label: monthly ? "Your real cost per month" : `Your real cost over ${period}`,
       val: (c) => (
         <>
-          <span className="text-2xl font-bold tracking-tight">{money(monthly ? c.result.perMonth : c.result.netCost)}</span>
+          <span className="text-3xl font-extralight tracking-tight">{money(monthly ? c.result.perMonth : c.result.netCost)}</span>
           {c.result.priceExcluded ? (
             <span className="mt-1 block text-xs font-normal text-warn">Purchase price not included — compare running costs for like-for-like.</span>
           ) : c.result.resaleValue ? (

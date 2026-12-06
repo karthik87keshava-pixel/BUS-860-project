@@ -11,6 +11,8 @@ import { supabase, isSupabaseConfigured, useSession } from "@/lib/supabase";
 import type { Photo, Vehicle } from "@/lib/vehicle-types";
 import { AddVehicle } from "./AddVehicle";
 import { CompareGrid, type Col } from "./CompareGrid";
+import { Dial } from "@/components/lux/Dial";
+import { dialMax } from "@/lib/lux/dial";
 import { Toggle } from "./controls";
 import { CostChart } from "./CostChart";
 import { MoneyChart } from "./MoneyChart";
@@ -276,17 +278,20 @@ export function CompareTool() {
 
   return (
     <div>
-      <div className="mx-auto max-w-7xl px-4 pt-8 sm:px-6">
-        <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="grain relative isolate overflow-hidden border-b border-line">
+      <div aria-hidden="true" className="absolute left-1/2 top-0 -z-10 h-[520px] w-[1400px] -translate-x-1/2 bg-[radial-gradient(ellipse_at_center_top,rgba(201,169,110,0.14),transparent_65%)] print:hidden" />
+      <div className="mx-auto max-w-7xl px-4 pt-12 sm:px-6 sm:pt-16">
+        <div className="flex flex-wrap items-end justify-between gap-6">
           <div>
-            <h1 className="text-3xl font-semibold tracking-tight">{savedName || "Compare"}</h1>
-            <p className="mt-1 text-sm text-muted">
-              Alberta, {shared.years}-year cost. Pre-filled numbers are estimates — click any number to change it.
+            <p className="label text-accent">Alberta · {shared.years}-year cost</p>
+            <h1 className="mt-4 font-display text-5xl font-light leading-none sm:text-6xl">{savedName || "Your comparison"}</h1>
+            <p className="mt-4 max-w-xl text-sm text-muted">
+              Pre-filled numbers are estimates. Click any number to change it.
             </p>
           </div>
           <details className="no-print relative text-sm sm:hidden">
-            <summary className="cursor-pointer list-none rounded-full border border-line px-4 py-2 font-medium [&::-webkit-details-marker]:hidden">Save or share</summary>
-            <div className="absolute left-0 z-40 mt-2 flex w-56 flex-col gap-1 rounded-xl border border-line bg-panel p-2 shadow-lg">
+            <summary className="btn-line label cursor-pointer list-none px-5 py-2.5 [&::-webkit-details-marker]:hidden">Save or share</summary>
+            <div className="glass absolute left-0 z-40 mt-2 flex w-56 flex-col gap-1 rounded-sm p-2 shadow-[0_20px_60px_rgba(0,0,0,0.6)]">
               <button type="button" onClick={save} disabled={!cols.length} className="rounded-lg px-3 py-2 text-left font-medium text-accent hover:bg-accent-soft disabled:opacity-40">
                 {session ? (savedId ? "Save changes" : "Save") : "Sign in to save"}
               </button>
@@ -299,13 +304,13 @@ export function CompareTool() {
             </div>
           </details>
           <div className="no-print hidden flex-wrap items-center gap-2 text-sm sm:flex">
-            <button type="button" onClick={copyLink} disabled={!cols.length} className="rounded-full border border-line px-4 py-2 hover:border-fg disabled:opacity-40">
+            <button type="button" onClick={copyLink} disabled={!cols.length} className="btn-line label px-5 py-3 disabled:opacity-40">
               Share link
             </button>
-            <button type="button" onClick={() => window.print()} disabled={!cols.length} className="rounded-full border border-line px-4 py-2 hover:border-fg disabled:opacity-40">
+            <button type="button" onClick={() => window.print()} disabled={!cols.length} className="btn-line label px-5 py-3 disabled:opacity-40">
               Print / PDF
             </button>
-            <button type="button" onClick={save} disabled={!cols.length} className="rounded-full bg-accent px-5 py-2 font-medium text-on-accent hover:bg-accent-strong disabled:opacity-40">
+            <button type="button" onClick={save} disabled={!cols.length} className="btn-gold label px-6 py-3 disabled:opacity-40">
               {session ? (savedId ? "Save changes" : "Save") : "Sign in to save"}
             </button>
           </div>
@@ -313,8 +318,7 @@ export function CompareTool() {
         {/* Printed copies say what the numbers are based on */}
         <div className="hidden text-xs leading-relaxed print:block">
           <p suppressHydrationWarning>
-            Printed {new Date().toLocaleDateString("en-CA")} from Fairdrive — {typeof window !== "undefined" ? window.location.host : ""}. Estimates only, not
-            financial advice.
+            {`Printed ${new Date().toLocaleDateString("en-CA")} from Fairdrive — ${typeof window !== "undefined" ? window.location.host : ""}. Estimates only, not financial advice.`}
           </p>
           <p>
             Your driving: {Math.round(shared.kmMode === "yearly" ? shared.kmPerYear : shared.kmPerDay * shared.daysPerWeek * 52).toLocaleString("en-CA")} km a
@@ -333,38 +337,63 @@ export function CompareTool() {
 
       {/* Plain-English summary, based on net cost after resale (the same number the "Lowest cost" badge uses) */}
       {summary && (
-        <div className="mx-auto max-w-7xl px-4 pb-2 sm:px-6">
-          <p aria-live="polite" className="border-l-4 border-accent pl-4 text-lg font-medium leading-snug sm:text-xl">
+        <div className="mx-auto max-w-7xl px-4 pb-4 pt-2 sm:px-6">
+          <p aria-live="polite" className="max-w-4xl border-l border-accent pl-5 font-display text-2xl font-light leading-snug sm:pl-6 sm:text-4xl">
             {summary}
           </p>
         </div>
       )}
 
+      {/* A watch-style dial per car: cost per kilometre, on one shared scale */}
+      {cols.length > 0 && (
+        <div className="no-print mx-auto max-w-7xl px-4 pb-6 pt-4 sm:px-6">
+          <div className={`grid gap-6 ${cols.length > 2 ? "grid-cols-2 lg:grid-cols-4" : "grid-cols-2 sm:max-w-2xl"}`}>
+            {cols.map((c, i) => (
+              <Dial
+                key={i}
+                value={c.result.perKm}
+                max={dialMax(cols.map((x) => x.result.perKm))}
+                label="Cost per km"
+                valueText={`$${c.result.perKm.toFixed(2)}`}
+                sub={`${c.v.year} ${short[i]}`}
+                highlight={lowest?.index === i}
+                className="mx-auto w-full max-w-[220px]"
+              />
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Your driving, in one line: the questionnaire's answers (or the Alberta averages) */}
-      <div className="no-print mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-sm sm:px-6">
-        <p>
-          <span className="font-semibold">Your driving:</span> <span className="text-muted">{drivingLine}</span>
-        </p>
-        <button type="button" onClick={() => setAsking(true)} className="font-medium text-accent underline underline-offset-2 hover:text-accent-strong">
-          Change answers
-        </button>
-        <a href="#fine-tune" onClick={() => setFineTune(true)} className="text-accent underline underline-offset-2 hover:text-accent-strong">
-          Fine-tune the numbers
-        </a>
+      <div className="no-print mx-auto max-w-7xl px-4 pb-8 sm:px-6">
+        <div className="glass flex flex-wrap items-center gap-x-6 gap-y-2 rounded-sm px-5 py-4 text-sm">
+          <p>
+            <span className="label mr-3 text-accent">Your driving:</span> <span className="text-fg">{drivingLine}</span>
+          </p>
+          <span className="ml-auto flex gap-5">
+            <button type="button" onClick={() => setAsking(true)} className="text-fg underline decoration-accent underline-offset-4 hover:text-accent">
+              Change answers
+            </button>
+            <a href="#fine-tune" onClick={() => setFineTune(true)} className="text-muted underline decoration-accent/50 underline-offset-4 hover:text-accent">
+              Fine-tune the numbers
+            </a>
+          </span>
+        </div>
+      </div>
       </div>
 
       {/* Asked only once an electric or plug-in car is in the comparison */}
       {hasPlugIn && !("homeCharging" in state.shared) && (
         <div className="no-print mx-auto max-w-7xl px-4 pb-3 sm:px-6">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl bg-accent-soft px-4 py-3 text-sm" role="group" aria-label="Can you charge at home?">
-            <span className="font-semibold">Can you charge at home?</span>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-sm border border-accent/40 bg-accent-soft px-5 py-4 text-sm" role="group" aria-label="Can you charge at home?">
+            <span className="font-display text-xl">Can you charge at home?</span>
             {CHARGING.map((o) => (
               <button
                 key={o.id}
                 type="button"
                 title={o.hint}
                 onClick={() => applyAnswers(o.homeCharging ? { homeCharging: true, homeChargeShare: o.homeChargeShare } : { homeCharging: false })}
-                className="rounded-full border border-accent bg-panel px-4 py-1.5 font-medium text-accent hover:bg-accent hover:text-on-accent"
+                className="btn-line px-4 py-1.5 text-fg"
               >
                 {o.label}
               </button>

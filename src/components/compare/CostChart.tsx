@@ -5,12 +5,13 @@ import { useEffect, useState } from "react";
 import { CartesianGrid, LabelList, Legend, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { money } from "@/lib/format";
 
-// Brand teal first, then black, amber and purple; dashes tell lines apart without colour too.
+// Gold first, then blue, orange and aqua (validated for colour-blind separation on the dark page);
+// dashes tell lines apart without colour too.
 const SERIES = [
-  { color: "#0f766e", dash: undefined },
-  { color: "#111111", dash: "6 3" },
-  { color: "#b45309", dash: "2 3" },
-  { color: "#6d28d9", dash: "10 4 2 4" },
+  { color: "#d28e05", dash: undefined },
+  { color: "#338ced", dash: "6 3" },
+  { color: "#e76624", dash: "2 3" },
+  { color: "#00a888", dash: "10 4 2 4" },
 ];
 const HEIGHT = 320;
 const MARGIN = { top: 12, right: 112, left: 8, bottom: 8 };
@@ -59,7 +60,7 @@ export function CostChart({ names, labels, cumulative }: { names: string[]; labe
 
   return (
     <section aria-labelledby="chart-title" className="mx-auto max-w-7xl px-4 pt-12 sm:px-6">
-      <h2 id="chart-title" className="text-xl font-semibold">
+      <h2 id="chart-title" className="font-display text-4xl font-light">
         Cumulative cost by year
       </h2>
       <p className="mt-1 text-sm text-muted">
@@ -69,11 +70,11 @@ export function CostChart({ names, labels, cumulative }: { names: string[]; labe
       <div className="mt-6 w-full" style={{ height: HEIGHT }}>
         <ResponsiveContainer>
           <LineChart data={data} margin={margin}>
-            <CartesianGrid stroke="#e4e4e7" vertical={false} />
-            <XAxis dataKey="year" tick={{ fontSize: 12 }} stroke="#71717a" />
-            <YAxis domain={[yMin, yMax]} tickFormatter={(v) => `$${Math.round(v / 1000)}k`} tick={{ fontSize: 12 }} stroke="#71717a" width={narrow ? 44 : 56} />
-            <Tooltip formatter={(v) => money(Number(v))} />
-            <Legend wrapperStyle={{ fontSize: 12 }} />
+            <CartesianGrid stroke="rgba(243,239,231,0.10)" vertical={false} />
+            <XAxis dataKey="year" tick={{ fontSize: 12, fill: "#a8a399" }} stroke="rgba(243,239,231,0.25)" />
+            <YAxis domain={[yMin, yMax]} tickFormatter={(v) => `$${Math.round(v / 1000)}k`} tick={{ fontSize: 12, fill: "#a8a399" }} stroke="rgba(243,239,231,0.25)" width={narrow ? 44 : 56} />
+            <Tooltip formatter={(v) => money(Number(v))} contentStyle={{ background: "#111114", border: "1px solid rgba(201,169,110,0.5)", borderRadius: 2, color: "#f3efe7" }} labelStyle={{ color: "#a8a399" }} />
+            <Legend wrapperStyle={{ fontSize: 12, color: "#a8a399" }} />
             {names.map((n, i) => (
               <Line
                 key={n}
@@ -89,7 +90,7 @@ export function CostChart({ names, labels, cumulative }: { names: string[]; labe
                   dataKey={n}
                   content={(p: { x?: number | string; y?: number | string; index?: number }) =>
                     p.index === data.length - 1 ? (
-                      <text x={Number(p.x) + 8} y={Number(p.y) + dy[i] + 4} fontSize={narrow ? 11 : 12} fontWeight={600} fill={SERIES[i % 4].color}>
+                      <text x={Number(p.x) + 8} y={Number(p.y) + dy[i] + 4} fontSize={narrow ? 11 : 12} fontWeight={600} fill="#f3efe7">
                         {labels[i]}
                       </text>
                     ) : null
@@ -104,8 +105,8 @@ export function CostChart({ names, labels, cumulative }: { names: string[]; labe
                   { x: lastYear, y: lo },
                   { x: lastYear, y: hi },
                 ]}
-                stroke="#0f766e"
-                strokeWidth={2}
+                stroke="#c9a96e"
+                strokeWidth={1.5}
                 ifOverflow="visible"
                 label={(props: { viewBox?: { x?: number; y?: number; height?: number } }) => {
                   const vb = props.viewBox ?? {};
@@ -117,8 +118,8 @@ export function CostChart({ names, labels, cumulative }: { names: string[]; labe
                   const y = (vb.y ?? 0) + h / 2;
                   return (
                     <g>
-                      <rect x={x} y={y - 11} width={w} height={22} rx={4} fill="#ffffff" stroke="#0f766e" />
-                      <text x={x + w / 2} y={y + 4} textAnchor="middle" fontSize={narrow ? 11 : 12} fontWeight={600} fill="#0f766e">
+                      <rect x={x} y={y - 11} width={w} height={22} rx={2} fill="#111114" stroke="#c9a96e" />
+                      <text x={x + w / 2} y={y + 4} textAnchor="middle" fontSize={narrow ? 11 : 12} fontWeight={600} fill="#e2c78f">
                         {money(hi - lo)}
                       </text>
                     </g>
@@ -131,7 +132,7 @@ export function CostChart({ names, labels, cumulative }: { names: string[]; labe
       </div>
       {names.length > 1 && hi - lo >= 1 && (
         <p className="mt-2 text-sm text-muted">
-          The teal bracket at year {years} marks the {money(hi - lo)} gap between the cheapest and the most expensive option.
+          The gold bracket at year {years} marks the {money(hi - lo)} gap between the cheapest and the most expensive option.
         </p>
       )}
       {/* Screen-reader copy of the chart. Wrapped, because a table ignores sr-only sizing and would widen the page on phones. */}
