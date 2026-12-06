@@ -98,7 +98,7 @@ export function SignInForm() {
           <button
             type="button"
             onClick={google}
-            className="flex w-full items-center justify-center gap-3 rounded-full border border-fg px-6 py-3 font-medium hover:bg-soft"
+            className="flex w-full items-center justify-center gap-3 btn-line px-6 py-3.5 font-medium"
           >
             <svg aria-hidden viewBox="0 0 24 24" className="h-5 w-5">
               <path
@@ -132,7 +132,7 @@ export function SignInForm() {
         </p>
       ) : (
         <form onSubmit={sendLink} className="space-y-3">
-          <label htmlFor="email" className="block text-sm font-semibold">
+          <label htmlFor="email" className="label block text-muted">
             Email
           </label>
           <input
@@ -142,12 +142,12 @@ export function SignInForm() {
             autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full rounded-lg border border-line px-4 py-3 outline-none focus:border-accent"
+            className="w-full rounded-sm border border-line-strong bg-soft px-4 py-3.5 outline-none focus:border-accent"
           />
           <button
             type="submit"
             disabled={status === "sending"}
-            className="w-full rounded-full bg-accent px-6 py-3 font-medium text-on-accent hover:bg-accent-strong disabled:opacity-50"
+            className="btn-gold label w-full px-6 py-4 disabled:opacity-50"
           >
             {status === "sending" ? "Sending…" : "Email me a sign-in link"}
           </button>

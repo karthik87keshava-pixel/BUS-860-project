@@ -87,10 +87,11 @@ export default function HowWeCalculate() {
   const defaults = Object.values(SOURCES) as Sourced<unknown>[];
 
   return (
-    <article className="mx-auto max-w-3xl px-4 py-12 leading-relaxed sm:px-6">
-      <p className="text-sm font-medium uppercase tracking-widest text-accent">Method</p>
-      <h1 className="mt-2 text-4xl font-semibold tracking-tight">How we calculate</h1>
-      <p className="mt-4 text-lg text-muted">
+    <article className="mx-auto max-w-3xl px-4 py-16 leading-relaxed sm:px-6 sm:py-24">
+      <p className="label text-accent">Our method</p>
+      <h1 className="mt-5 font-display text-6xl font-light leading-none sm:text-7xl">How we calculate</h1>
+      <hr className="gold-rule mt-10 w-32" />
+      <p className="mt-10 font-display text-2xl font-light italic leading-snug text-[#ddd7cc]">
         Fairdrive estimates the full cost of getting and running a car in Alberta over the period you choose. This page lists every
         formula, every default and every source, with the date we checked it. All defaults can be changed on the compare page.
       </p>
@@ -261,7 +262,7 @@ export default function HowWeCalculate() {
       <div className="mt-4 overflow-x-auto">
         <table className="w-full min-w-[640px] text-left text-sm">
           <thead>
-            <tr className="border-b border-fg">
+            <tr className="border-b border-accent/60">
               <th className="py-2 pr-4">Item</th>
               <th className="py-2 pr-4">Default</th>
               <th className="py-2">Source</th>
@@ -369,11 +370,11 @@ function Toc() {
 }
 
 const H2 = ({ id, children }: { id: string; children: React.ReactNode }) => (
-  <h2 id={id} className="mt-14 scroll-mt-6 border-t border-fg pt-6 text-2xl font-semibold tracking-tight">
+  <h2 id={id} className="mt-20 scroll-mt-24 border-t border-line pt-10 font-display text-4xl font-light">
     {children}
   </h2>
 );
-const H3 = ({ children }: { children: React.ReactNode }) => <h3 className="mt-6 text-lg font-semibold">{children}</h3>;
+const H3 = ({ children }: { children: React.ReactNode }) => <h3 className="mt-8 font-display text-2xl">{children}</h3>;
 const A = ({ href, children }: { href: string; children: React.ReactNode }) => (
   <a href={href} className="text-accent underline underline-offset-2 hover:text-accent-strong" target="_blank" rel="noreferrer">
     {children}
@@ -381,7 +382,7 @@ const A = ({ href, children }: { href: string; children: React.ReactNode }) => (
 );
 const Formula = ({ title, children }: { title: string; children: React.ReactNode }) => (
   <div className="mt-5">
-    <h3 className="font-semibold">{title}</h3>
+    <h3 className="font-display text-xl text-accent-strong">{title}</h3>
     <p className="mt-1 text-[15px]">{children}</p>
   </div>
 );

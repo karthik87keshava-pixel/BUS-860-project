@@ -71,7 +71,7 @@ export function MyComparisons() {
             return (
               <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
                 <div>
-                  <Link href={`/compare?id=${c.id}`} className="font-semibold hover:text-accent">
+                  <Link href={`/compare?id=${c.id}`} className="font-display text-2xl hover:text-accent">
                     {c.name}
                   </Link>
                   <p className="text-xs text-muted">
