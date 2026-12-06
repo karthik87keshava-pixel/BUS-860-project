@@ -279,19 +279,19 @@ export function CompareTool() {
   return (
     <div>
       <div className="grain relative isolate overflow-hidden border-b border-line">
-      <div aria-hidden="true" className="absolute left-1/2 top-0 -z-10 h-[520px] w-[1400px] -translate-x-1/2 bg-[radial-gradient(ellipse_at_center_top,rgba(201,169,110,0.14),transparent_65%)] print:hidden" />
+      <div aria-hidden="true" className="absolute left-1/2 top-0 -z-10 h-[520px] w-[1400px] -translate-x-1/2 bg-[radial-gradient(ellipse_at_center_top,rgba(125,101,72,0.07),transparent_65%)] print:hidden" />
       <div className="mx-auto max-w-7xl px-4 pt-12 sm:px-6 sm:pt-16">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div>
             <p className="label text-accent">Alberta · {shared.years}-year cost</p>
-            <h1 className="mt-4 font-display text-5xl font-light leading-none sm:text-6xl">{savedName || "Your comparison"}</h1>
+            <h1 className="title mt-4 text-4xl sm:text-5xl">{savedName || "Your comparison"}</h1>
             <p className="mt-4 max-w-xl text-sm text-muted">
               Pre-filled numbers are estimates. Click any number to change it.
             </p>
           </div>
           <details className="no-print relative text-sm sm:hidden">
             <summary className="btn-line label cursor-pointer list-none px-5 py-2.5 [&::-webkit-details-marker]:hidden">Save or share</summary>
-            <div className="glass absolute left-0 z-40 mt-2 flex w-56 flex-col gap-1 rounded-sm p-2 shadow-[0_20px_60px_rgba(0,0,0,0.6)]">
+            <div className="glass absolute left-0 z-40 mt-2 flex w-56 flex-col gap-1 rounded-sm p-2 shadow-[0_20px_60px_rgba(34,31,28,0.15)]">
               <button type="button" onClick={save} disabled={!cols.length} className="rounded-lg px-3 py-2 text-left font-medium text-accent hover:bg-accent-soft disabled:opacity-40">
                 {session ? (savedId ? "Save changes" : "Save") : "Sign in to save"}
               </button>
@@ -338,7 +338,7 @@ export function CompareTool() {
       {/* Plain-English summary, based on net cost after resale (the same number the "Lowest cost" badge uses) */}
       {summary && (
         <div className="mx-auto max-w-7xl px-4 pb-4 pt-2 sm:px-6">
-          <p aria-live="polite" className="max-w-4xl border-l border-accent pl-5 font-display text-2xl font-light leading-snug sm:pl-6 sm:text-4xl">
+          <p aria-live="polite" className="max-w-4xl border-l border-accent pl-5 prose-serif text-xl leading-snug sm:pl-6 sm:text-2xl">
             {summary}
           </p>
         </div>
@@ -386,7 +386,7 @@ export function CompareTool() {
       {hasPlugIn && !("homeCharging" in state.shared) && (
         <div className="no-print mx-auto max-w-7xl px-4 pb-3 sm:px-6">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-sm border border-accent/40 bg-accent-soft px-5 py-4 text-sm" role="group" aria-label="Can you charge at home?">
-            <span className="font-display text-xl">Can you charge at home?</span>
+            <span className="title text-base">Can you charge at home?</span>
             {CHARGING.map((o) => (
               <button
                 key={o.id}

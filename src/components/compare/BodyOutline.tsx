@@ -14,7 +14,7 @@ export function BodyOutline({ body, className = "" }: { body: string; className?
   const d = PATHS[body] ?? PATHS.sedan;
   return (
     <svg viewBox="0 0 200 90" className={className} role="img" aria-label={`${body} outline (no photo available)`}>
-      <path d={d} fill="#1a1a1e" stroke="#6f6a62" strokeWidth="1.5" strokeLinejoin="round" />
+      <path d={d} fill="#e6e1d8" stroke="#8a8278" strokeWidth="1.5" strokeLinejoin="round" />
       <circle cx="52" cy="72" r="9" fill="#fff" stroke="#6f6a62" strokeWidth="1.5" />
       <circle cx="148" cy="72" r="9" fill="#fff" stroke="#6f6a62" strokeWidth="1.5" />
     </svg>

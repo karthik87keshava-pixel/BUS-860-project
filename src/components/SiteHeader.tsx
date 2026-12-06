@@ -1,6 +1,6 @@
 "use client";
 // Site header: "MENU" on the left, the Fairdrive wordmark in the centre, a gold "Compare" button on the right.
-// On the home page it floats, transparent, over the opening scene and turns to dark glass once you scroll.
+// On the home page it floats, transparent with white text, over the opening film and turns white once you scroll.
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -38,7 +38,7 @@ export function SiteHeader() {
       <header
         className={`no-print z-50 transition-[background,border-color,backdrop-filter] duration-500 ${
           home ? "fixed inset-x-0 top-0" : "relative"
-        } ${clear ? "border-b border-transparent bg-transparent" : "glass border-x-0 border-t-0"}`}
+        } ${clear ? "border-b border-white/20 bg-transparent text-white" : "glass border-x-0 border-t-0 text-fg"}`}
       >
         <div className="mx-auto grid h-16 max-w-[1600px] grid-cols-[1fr_auto_1fr] items-center px-4 sm:h-20 sm:px-10">
           <button
@@ -47,7 +47,7 @@ export function SiteHeader() {
             onClick={() => setOpen(true)}
             aria-haspopup="dialog"
             aria-expanded={open}
-            className="label flex items-center gap-3 justify-self-start py-2 text-fg hover:text-accent"
+            className="label flex items-center gap-3 justify-self-start py-2 hover:opacity-70"
           >
             <span aria-hidden="true" className="flex w-6 flex-col gap-[5px]">
               <span className="block h-px w-6 bg-current" />
@@ -56,8 +56,8 @@ export function SiteHeader() {
             <span>Menu</span>
           </button>
 
-          <Link href="/" className="flex flex-col items-center gap-1 text-fg" aria-label="Fairdrive home">
-            <Emblem className="h-6 w-6 text-accent sm:h-7 sm:w-7" />
+          <Link href="/" className="flex flex-col items-center gap-1" aria-label="Fairdrive home">
+            <Emblem className={`h-6 w-6 sm:h-7 sm:w-7 ${clear ? "text-white" : "text-accent"}`} />
             <span className="font-label text-sm font-light tracking-[0.42em] sm:text-base">FAIRDRIVE</span>
           </Link>
 
@@ -67,7 +67,7 @@ export function SiteHeader() {
                 Compare
               </Link>
             ) : (
-              <Link href="/how-we-calculate" className="label hidden py-2 text-fg hover:text-accent sm:inline">
+              <Link href="/how-we-calculate" className="label hidden py-2 hover:opacity-70 sm:inline">
                 Our method
               </Link>
             )}

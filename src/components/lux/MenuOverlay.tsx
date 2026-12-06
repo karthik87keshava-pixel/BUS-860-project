@@ -62,7 +62,7 @@ export function MenuOverlay({
       role="dialog"
       aria-modal="true"
       aria-label="Menu"
-      className="grain fixed inset-0 z-[60] flex flex-col overflow-y-auto bg-[radial-gradient(ellipse_at_70%_30%,#1c1610_0%,#07070a_60%)]"
+      className="fixed inset-0 z-[60] flex flex-col overflow-y-auto bg-white text-fg"
     >
       <div className="flex items-center justify-between px-5 py-6 sm:px-10">
         <button type="button" onClick={onClose} className="label flex items-center gap-3 py-2 text-fg hover:text-accent">
@@ -83,9 +83,9 @@ export function MenuOverlay({
                 onClick={onClose}
                 className="group flex items-baseline gap-5 border-b border-line py-5 sm:gap-8"
               >
-                <span className="label w-8 shrink-0 text-accent">{["I", "II", "III", "IV", "V"][i]}</span>
-                <span className="font-display text-4xl font-light leading-none text-fg transition-colors group-hover:text-accent sm:text-6xl">{l.label}</span>
-                <span className="ml-auto hidden font-display text-lg italic text-muted md:block">{l.note}</span>
+                <span className="w-8 shrink-0 font-display text-2xl italic text-accent">{["I", "II", "III", "IV", "V"][i]}</span>
+                <span className="title text-3xl text-fg transition-colors group-hover:text-accent sm:text-5xl">{l.label}</span>
+                <span className="prose-serif ml-auto hidden italic text-muted md:block">{l.note}</span>
               </Link>
             </li>
           ))}

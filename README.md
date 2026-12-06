@@ -53,6 +53,7 @@ See the end of `DECISIONS.md` for the current status and what's left for Decembe
 
 Two earlier versions are kept:
 
+- **The dark luxury version (December 6, 2026, replaced the same day by the bright film-and-photo design):** commit `1cb2f9e`.
 - **Before the dark luxury redesign (December 2026):** commit `7410207` (white and teal design, with the questionnaire).
 - **As presented in class on November 12, 2026** (before the questionnaire and usability round): commit `ca2c871`.
 

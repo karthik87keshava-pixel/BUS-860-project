@@ -10,14 +10,14 @@ export interface MoneyParts {
   note?: string;
 }
 
-// Colour-blind-checked categorical palette for the dark page (fixed order); values are also shown in the table below the bars.
+// Colour-blind-checked categorical palette (fixed order); values are also shown in the table below the bars.
 export const PARTS = [
-  { label: "The car itself", hint: "what you pay for it, less what it sells for", color: "#338ced" },
-  { label: "Loan interest", hint: "", color: "#e76624" },
-  { label: "Fuel and electricity", hint: "", color: "#00a888" },
-  { label: "Insurance", hint: "", color: "#d28e05" },
-  { label: "Maintenance and repairs", hint: "", color: "#e24d8b" },
-  { label: "Tires, registration and other", hint: "", color: "#0aac23" },
+  { label: "The car itself", hint: "what you pay for it, less what it sells for", color: "#2a78d6" },
+  { label: "Loan interest", hint: "", color: "#eb6834" },
+  { label: "Fuel and electricity", hint: "", color: "#1baf7a" },
+  { label: "Insurance", hint: "", color: "#eda100" },
+  { label: "Maintenance and repairs", hint: "", color: "#e87ba4" },
+  { label: "Tires, registration and other", hint: "", color: "#008300" },
 ];
 
 export function MoneyChart({ cars, years }: { cars: MoneyParts[]; years: number }) {
@@ -25,7 +25,7 @@ export function MoneyChart({ cars, years }: { cars: MoneyParts[]; years: number 
   const scale = Math.max(...cars.map((c) => c.parts.reduce((a, p) => a + Math.max(0, p), 0)), 1);
   return (
     <section aria-labelledby="money-title" className="mx-auto max-w-7xl px-4 pt-12 sm:px-6">
-      <h2 id="money-title" className="font-display text-4xl font-light">
+      <h2 id="money-title" className="title text-2xl sm:text-3xl">
         Where the money goes
       </h2>
       <p className="mt-1 text-sm text-muted">Each car&rsquo;s real cost over {years} year{years > 1 ? "s" : ""}, split into its parts. Longer bars cost more. &ldquo;The car itself&rdquo; is what you pay for it, less what it sells for.</p>

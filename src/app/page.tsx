@@ -1,14 +1,10 @@
 import Link from "next/link";
 import { BodyOutline } from "@/components/compare/BodyOutline";
 import { HomeSearch } from "@/components/HomeSearch";
-import { CostIcon } from "@/components/lux/CostIcon";
 import { CountUp } from "@/components/lux/CountUp";
-import { Dial } from "@/components/lux/Dial";
-import { NightDrive } from "@/components/lux/NightDrive";
+import { HeroFilm, type FilmSlide } from "@/components/lux/HeroFilm";
 import { Reveal } from "@/components/lux/Reveal";
-import { Snow } from "@/components/lux/Snow";
 import { SOURCES } from "@/lib/calc";
-import { dialMax } from "@/lib/lux/dial";
 import { exampleCards, exampleHref } from "@/lib/example";
 import { money } from "@/lib/format";
 import { DATA_DATES } from "@/lib/site";
@@ -20,15 +16,22 @@ export const revalidate = 86400;
 const ROMAN = ["I", "II", "III", "IV", "V", "VI"];
 
 const COSTS = [
-  { icon: "price", title: "Price and payments", text: "The price with 5% GST, plus loan interest or lease payments, for the years you keep the car." },
-  { icon: "fuel", title: "Fuel and electricity", text: "Alberta pump and power prices, with more use in winter and in stop-and-go city traffic." },
-  { icon: "insurance", title: "Insurance", text: "The Alberta average premium, adjusted for the type of vehicle and rising a little each year. Your own quote can replace it." },
-  { icon: "maintenance", title: "Maintenance and repairs", text: "Typical upkeep per kilometre for the fuel type and size of car. Electric cars need the least." },
-  { icon: "tires", title: "Tires and registration", text: "A set of winter tires, new tires as they wear out, Alberta registration, and the yearly EV tax for electric cars." },
-  { icon: "resale", title: "Resale", text: "What the car is likely worth when you sell it. We take that off, so you see what owning it really cost." },
-] as const;
+  { title: "Price and payments", text: "The price with 5% GST, plus loan interest or lease payments, for the years you keep the car." },
+  { title: "Fuel and electricity", text: "Alberta pump and power prices, with more use in winter and in stop-and-go city traffic." },
+  { title: "Insurance", text: "The Alberta average premium, adjusted for the type of vehicle and rising a little each year. Your own quote can replace it." },
+  { title: "Maintenance and repairs", text: "Typical upkeep per kilometre for the fuel type and size of car. Electric cars need the least." },
+  { title: "Tires and registration", text: "A set of winter tires, new tires as they wear out, Alberta registration, and the yearly EV tax for electric cars." },
+  { title: "Resale", text: "What the car is likely worth when you sell it. We take that off, so you see what owning it really cost." },
+];
 
-const STATEMENT = "Every car has two prices: the one on the sticker, and the one you pay.";
+// Photos and film: Pexels (free licence, no credit required).
+const IMG = {
+  lake: "/img/p-2662116.jpg",
+  cabin: "/img/p-30054873.jpg",
+  charger: "/img/p-34800678.jpg",
+  snow: "/img/p-6829926.jpg",
+  valley: "/img/p-28663756.jpg",
+};
 
 export default async function Home() {
   const example = await exampleCards();
@@ -36,7 +39,37 @@ export default async function Home() {
   const [a, b] = example.cards;
   const gap = a && b ? Math.abs(a.netCost - b.netCost) : 0;
   const cheaper = a && b ? (a.netCost <= b.netCost ? a : b) : null;
-  const max = dialMax(example.cards.map((c) => c.perKm));
+
+  const slides: FilmSlide[] = [
+    {
+      video: "/video/hero-1.mp4",
+      videoSmall: "/video/hero-1-sm.mp4",
+      poster: "/video/hero-1.jpg",
+      eyebrow: "The Alberta car cost calculator",
+      title: "The fair cost of every kilometre",
+      text: "Price, payments, fuel, insurance, upkeep and resale, added up honestly for the years you'll own it.",
+      cta: { href: "/compare", label: "Start a comparison" },
+    },
+    {
+      video: "/video/hero-2.mp4",
+      videoSmall: "/video/hero-2-sm.mp4",
+      poster: "/video/hero-2.jpg",
+      eyebrow: "Made for Alberta",
+      title: "Built for six months of winter",
+      text: "Cold weather, winter tires, no PST and the yearly EV tax. Fairdrive starts with Alberta numbers.",
+      cta: { href: "/how-we-calculate", label: "Discover our method" },
+    },
+    {
+      video: "/video/hero-3.mp4",
+      videoSmall: "/video/hero-3-sm.mp4",
+      poster: "/video/hero-3.jpg",
+      eyebrow: "Up to four cars, side by side",
+      title: "Two cars. One honest answer.",
+      text: cheaper && gap >= 1 ? `In our example, the ${cheaper.short} saves ${money(gap)} over ${example.years} years.` : "See what each car really costs you, per month and per kilometre.",
+      cta: { href, label: "See the example" },
+    },
+  ];
+
   const ledger = [
     { what: "Vehicle ratings", value: `${DATA_INFO.count.toLocaleString("en-CA")} versions`, from: `Natural Resources Canada Fuel Consumption Ratings, ${DATA_INFO.firstYear}–${DATA_INFO.lastYear}` },
     { what: "Regular gas", value: `$${SOURCES.gasRegular.value.toFixed(2)}/L`, from: SOURCES.gasRegular.source },
@@ -47,126 +80,170 @@ export default async function Home() {
 
   return (
     <div className="-mb-24">
-      {/* I. Opening scene */}
-      <section className="grain relative isolate flex min-h-[640px] items-end overflow-hidden" style={{ height: "100svh" }}>
-        <NightDrive className="-z-10" />
-        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(7,7,10,0.55)_0%,rgba(7,7,10,0)_30%,rgba(7,7,10,0.2)_55%,rgba(7,7,10,0.92)_100%)]" />
-        <div className="mx-auto w-full max-w-[1600px] px-5 pb-20 sm:px-10 sm:pb-24 lg:px-20">
-          <p className="label rise text-accent">The Alberta car cost calculator</p>
-          <h1 className="rise mt-6 max-w-5xl font-display text-[3.25rem] font-light leading-[0.95] tracking-[-0.01em] sm:text-7xl lg:text-[7.5rem]" style={{ animationDelay: "150ms" }}>
-            The fair cost of <span className="gold-text italic">every</span> kilometre.
-          </h1>
-          <p className="rise mt-6 max-w-xl font-display text-xl italic leading-snug text-[#ddd7cc] sm:text-2xl" style={{ animationDelay: "300ms" }}>
-            Price, payments, fuel, insurance, upkeep and resale, added up honestly for the years you&rsquo;ll own it.
+      {/* I. Opening film */}
+      <HeroFilm slides={slides} />
+
+      {/* II. Search: the one thing to do */}
+      <section className="bg-white px-5 py-24 text-center sm:px-10 sm:py-32">
+        <Reveal className="mx-auto max-w-3xl">
+          <p className="eyebrow text-muted">Start here</p>
+          <h2 className="title mt-4 text-3xl sm:text-4xl">Find the real price of your next car</h2>
+          <p className="prose-serif mx-auto mt-6 max-w-xl text-muted">
+            Type the car you&rsquo;re thinking about. We&rsquo;ll add up everything it costs to own in Alberta. No account needed.
           </p>
-          <div className="rise" style={{ animationDelay: "450ms" }}>
+          <div className="flex justify-center">
             <HomeSearch />
-            <p className="mt-5 text-sm text-muted">
-              Or{" "}
-              <Link href={href} className="text-fg underline decoration-accent underline-offset-4 hover:text-accent">
-                see an example
-              </Link>
-              . No account needed.{" "}
-              <Link href="/sign-in?next=/my-comparisons" className="text-fg underline decoration-accent/60 underline-offset-4 hover:text-accent">
-                Sign in
-              </Link>{" "}
-              only to save comparisons.
-            </p>
           </div>
-        </div>
-        <div aria-hidden="true" className="absolute bottom-8 right-6 hidden flex-col items-center gap-3 sm:flex lg:right-12">
-          <span className="label text-[0.6rem] text-muted [writing-mode:vertical-rl]">Scroll</span>
-          <span className="scroll-cue relative block h-16 w-px overflow-hidden bg-line" />
-        </div>
-      </section>
-
-      {/* II. Statement */}
-      <section className="relative px-5 py-32 sm:px-10 sm:py-44">
-        <div className="mx-auto max-w-5xl text-center">
-          <Reveal>
-            <hr className="gold-rule mx-auto w-40" />
-          </Reveal>
-          <p className="mt-14 font-display text-4xl font-light leading-[1.15] sm:text-6xl lg:text-7xl">
-            {STATEMENT.split(" ").map((word, i) => (
-              <Reveal as="span" key={i} delay={i * 70} className="inline-block">
-                {word}&nbsp;
-              </Reveal>
-            ))}
+          <p className="mt-6 text-sm text-muted">
+            Or{" "}
+            <Link href={href} className="text-fg underline decoration-line-strong underline-offset-4 hover:decoration-fg">
+              see an example
+            </Link>
+            .{" "}
+            <Link href="/sign-in?next=/my-comparisons" className="text-fg underline decoration-line-strong underline-offset-4 hover:decoration-fg">
+              Sign in
+            </Link>{" "}
+            only to save comparisons.
           </p>
-          <Reveal delay={600}>
-            <p className="mx-auto mt-12 max-w-xl text-lg leading-relaxed text-muted">
-              Fairdrive finds the second price. Compare up to four cars, on a loan, a lease or cash, and see what each one really costs you in Alberta.
+        </Reveal>
+      </section>
+
+      {/* III. Editorial: two prices */}
+      <section className="bg-white px-5 pb-28 sm:px-10 sm:pb-36">
+        <div className="mx-auto grid max-w-[1280px] items-center gap-12 lg:grid-cols-[1fr_1.05fr] lg:gap-24">
+          <Reveal className="order-2 lg:order-1 lg:pl-10">
+            <p className="eyebrow text-muted">A long-term view</p>
+            <h2 className="title mt-4 text-3xl sm:text-[2.6rem]">Every car has two prices</h2>
+            <p className="prose-serif mt-6 max-w-md text-muted">
+              The one on the sticker, and the one you pay. Fairdrive finds the second price. Compare up to four cars, on a loan, a lease or cash,
+              and see what each one really costs you over the years you keep it.
             </p>
-            <hr className="gold-rule mx-auto mt-14 w-40" />
+            <div className="mt-9 flex flex-wrap gap-3">
+              <Link href="/how-we-calculate" className="btn-line eyebrow px-6 py-3 text-fg">
+                How we calculate
+              </Link>
+              <Link href="/compare" className="btn-gold eyebrow px-6 py-3">
+                Start a comparison
+              </Link>
+            </div>
+          </Reveal>
+          <Reveal delay={120} className="order-1 lg:order-2">
+            <figure>
+              <div className="overflow-hidden">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={IMG.cabin} alt="The leather cabin and steering wheel of a car, in warm light" className="ken aspect-[4/5] w-full object-cover" loading="lazy" />
+              </div>
+              <figcaption className="mt-3 text-xs text-muted">Six costs go into every answer, from the price to what the car is worth when you sell it.</figcaption>
+            </figure>
           </Reveal>
         </div>
       </section>
 
-      {/* III. Six costs */}
-      <section className="border-t border-line bg-[linear-gradient(180deg,#0b0b0e,#07070a)] px-5 py-28 sm:px-10">
-        <div className="mx-auto max-w-[1400px]">
-          <Reveal className="max-w-3xl">
-            <p className="label text-accent">What we add up</p>
-            <h2 className="mt-5 font-display text-5xl font-light leading-tight sm:text-6xl">Six costs, one honest number.</h2>
+      {/* IV. Full-bleed photo: Made for Alberta */}
+      <section className="relative isolate flex min-h-[86svh] items-end overflow-hidden text-white">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={IMG.lake} alt="" className="absolute inset-0 -z-10 h-full w-full object-cover" loading="lazy" />
+        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(0,0,0,0)_35%,rgba(0,0,0,0.6)_100%)]" />
+        <div className="mx-auto w-full max-w-[1600px] px-5 pb-16 sm:px-10 sm:pb-20 lg:px-16">
+          <Reveal className="max-w-xl">
+            <p className="eyebrow text-white/85">Made for Alberta</p>
+            <h2 className="title mt-4 text-3xl sm:text-5xl">Long winters. Rush hour on the Henday. No PST.</h2>
+            <p className="prose-serif mt-5 text-white/90">
+              A car costs something different here. Fairdrive starts with Alberta numbers, and four quick questions make them yours.
+            </p>
+            <Link href="/compare" className="btn-ghost eyebrow mt-8 inline-block px-7 py-3.5">
+              Make it yours
+            </Link>
           </Reveal>
-          <ol className="mt-16 grid border-l border-t border-line sm:grid-cols-2 lg:grid-cols-3">
+        </div>
+      </section>
+
+      {/* V. Alberta facts, on warm off-white */}
+      <section className="bg-soft px-5 py-24 sm:px-10">
+        <dl className="mx-auto grid max-w-[1280px] gap-px bg-line sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            ["5%", "GST, and no PST", "Alberta is the only province with no sales tax on top of GST."],
+            [`${SOURCES.winterMonths.value} months`, "of winter, by default", "Cold weather raises fuel and electricity use. Northern Albertans can set more."],
+            [money(SOURCES.evAnnualTax.value), "Alberta EV tax a year", "Battery-electric cars pay it every year. Hybrids and plug-in hybrids don't."],
+            ["5 pm", "on the Henday", "Stop-and-go traffic changes fuel use. Tell us when you drive."],
+          ].map(([big, label, text], i) => (
+            <Reveal key={label} delay={i * 100} className="bg-soft p-8 text-center">
+              <dt className="font-label text-5xl font-light">{big}</dt>
+              <dd>
+                <p className="eyebrow mt-4 text-accent">{label}</p>
+                <p className="prose-serif mx-auto mt-3 max-w-[16rem] text-sm text-muted">{text}</p>
+              </dd>
+            </Reveal>
+          ))}
+        </dl>
+      </section>
+
+      {/* VI. Six costs */}
+      <section className="bg-white px-5 py-28 sm:px-10 sm:py-36">
+        <div className="mx-auto max-w-[1280px]">
+          <Reveal className="mx-auto max-w-2xl text-center">
+            <p className="eyebrow text-muted">What we add up</p>
+            <h2 className="title mt-4 text-3xl sm:text-[2.6rem]">Six costs, one honest number</h2>
+          </Reveal>
+          <ol className="mt-16 grid gap-x-16 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
             {COSTS.map((c, i) => (
-              <Reveal as="li" key={c.title} delay={(i % 3) * 120} className="group relative border-b border-r border-line p-8 transition-colors duration-700 hover:bg-[rgba(201,169,110,0.04)] sm:p-10">
-                <div className="flex items-start justify-between">
-                  <CostIcon name={c.icon} />
-                  <span className="label text-muted">{ROMAN[i]}</span>
-                </div>
-                <h3 className="mt-10 font-display text-3xl font-normal">{c.title}</h3>
-                <p className="mt-3 leading-relaxed text-muted">{c.text}</p>
-                <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-px origin-left scale-x-0 bg-accent transition-transform duration-700 group-hover:scale-x-100" />
+              <Reveal as="li" key={c.title} delay={(i % 3) * 120} className="border-t border-line-strong pt-7">
+                <span className="font-display text-3xl italic text-accent">{ROMAN[i]}</span>
+                <h3 className="title mt-4 text-lg">{c.title}</h3>
+                <p className="prose-serif mt-3 text-muted">{c.text}</p>
               </Reveal>
             ))}
           </ol>
         </div>
       </section>
 
-      {/* IV. The example */}
+      {/* VII. The example */}
       {a && b && (
-        <section className="relative overflow-hidden border-t border-line px-5 py-28 sm:px-10">
-          <div aria-hidden="true" className="absolute left-1/2 top-0 -z-10 h-[600px] w-[1200px] -translate-x-1/2 bg-[radial-gradient(ellipse_at_center,rgba(201,169,110,0.10),transparent_65%)]" />
-          <div className="mx-auto max-w-[1400px]">
-            <Reveal className="text-center">
-              <p className="label text-accent">An example · both new, on a loan · {example.years} years</p>
+        <section className="bg-soft px-5 py-28 sm:px-10 sm:py-36">
+          <div className="mx-auto max-w-[1280px]">
+            <Reveal className="mx-auto max-w-3xl text-center">
+              <p className="eyebrow text-muted">An example · both new, on a loan · {example.years} years</p>
               {cheaper && gap >= 1 && (
-                <h2 className="mx-auto mt-6 max-w-4xl font-display text-4xl font-light leading-tight sm:text-6xl">
-                  The {cheaper.short} saves you <CountUp value={gap} className="gold-text" /> over {example.years} years.
+                <h2 className="title mt-4 text-3xl sm:text-[2.6rem]">
+                  The {cheaper.short} saves you <CountUp value={gap} className="text-accent" /> over {example.years} years
                 </h2>
               )}
             </Reveal>
-            <div className="mt-16 grid gap-6 md:grid-cols-2">
+            <div className="mt-16 grid gap-8 md:grid-cols-2">
               {[a, b].map((c, i) => (
-                <Reveal key={c.name} delay={i * 150} className={`relative overflow-hidden rounded-sm border bg-panel ${c.isLowest ? "border-accent/60 shadow-[0_0_80px_rgba(201,169,110,0.12)]" : "border-line"}`}>
-                  <div className="relative aspect-[16/9] overflow-hidden bg-soft">
+                <Reveal key={c.name} delay={i * 150} className="bg-white">
+                  <div className="relative aspect-[16/10] overflow-hidden bg-panel-2">
                     {c.photo ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={c.photo.url} alt={c.name} className="h-full w-full object-cover transition-transform duration-[2s] hover:scale-105" />
+                      <img src={c.photo.url} alt={c.name} className="ken h-full w-full object-cover" />
                     ) : (
                       <BodyOutline body={c.body} className="h-full w-full p-8" />
                     )}
-                    <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(180deg,transparent_45%,rgba(17,17,20,0.95))]" />
-                    {c.isLowest && <span className="label absolute left-5 top-5 rounded-full border border-accent bg-black/60 px-3 py-1.5 text-accent backdrop-blur">Lowest cost</span>}
+                    {c.isLowest && <span className="eyebrow absolute left-5 top-5 rounded-full bg-white px-4 py-2 text-fg">Lowest cost</span>}
                   </div>
-                  <div className="grid items-center gap-6 p-6 sm:grid-cols-[1fr_200px] sm:p-8">
-                    <div>
-                      <h3 className="font-label text-sm font-normal uppercase tracking-[0.18em]">{c.name}</h3>
-                      <p className="label mt-6 text-muted">Real cost over {example.years} years</p>
-                      <p className="mt-2 font-sans text-5xl font-extralight tracking-tight">
-                        <CountUp value={c.netCost} />
-                      </p>
-                      <p className="mt-2 font-display text-lg italic text-muted">{money(c.perMonth)} a month, after selling the car at the end</p>
+                  <div className="p-7 sm:p-10">
+                    <h3 className="title text-lg">{c.name}</h3>
+                    <div className="mt-8 grid grid-cols-2 gap-6 border-t border-line pt-6">
+                      <div>
+                        <p className="eyebrow text-muted">Real cost, {example.years} years</p>
+                        <p className="mt-2 font-label text-4xl font-light">
+                          <CountUp value={c.netCost} />
+                        </p>
+                      </div>
+                      <div>
+                        <p className="eyebrow text-muted">Per kilometre</p>
+                        <p className="mt-2 font-label text-4xl font-light">
+                          <CountUp value={c.perKm} format="cents" />
+                        </p>
+                      </div>
                     </div>
-                    <Dial value={c.perKm} max={max} label="Cost per km" valueText={`$${c.perKm.toFixed(2)}`} highlight={c.isLowest} className="mx-auto w-44 sm:w-full" />
+                    <p className="prose-serif mt-5 text-sm italic text-muted">{money(c.perMonth)} a month, after selling the car at the end</p>
                   </div>
                 </Reveal>
               ))}
             </div>
-            <Reveal className="mt-12 text-center">
-              <Link href={href} className="btn-line label inline-block px-8 py-4 text-fg">
+            <Reveal className="mt-14 text-center">
+              <Link href={href} className="btn-gold eyebrow inline-block px-8 py-4">
                 Open this comparison
               </Link>
               {a.photo && b.photo && (
@@ -179,54 +256,55 @@ export default async function Home() {
         </section>
       )}
 
-      {/* V. Made for Alberta */}
-      <section className="grain relative isolate overflow-hidden border-t border-line bg-[linear-gradient(180deg,#0a0c10,#07070a)] px-5 py-28 sm:px-10">
-        <Snow className="-z-10" />
-        <div className="mx-auto max-w-[1400px]">
-          <Reveal className="max-w-3xl">
-            <p className="label text-accent">Made for Alberta</p>
-            <h2 className="mt-5 font-display text-5xl font-light leading-tight sm:text-6xl">Long winters. Rush hour on the Henday. No PST.</h2>
-            <p className="mt-6 max-w-2xl text-lg leading-relaxed text-muted">A car costs something different here. Fairdrive starts with Alberta numbers, and four quick questions make them yours.</p>
+      {/* VIII. Editorial: electric, hybrid or gas */}
+      <section className="bg-white px-5 py-28 sm:px-10 sm:py-36">
+        <div className="mx-auto grid max-w-[1280px] items-center gap-12 lg:grid-cols-[1.05fr_1fr] lg:gap-24">
+          <Reveal>
+            <div className="overflow-hidden">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={IMG.charger} alt="A white electric car plugged into a home charger in a bright garage" className="ken aspect-[4/3] w-full object-cover" loading="lazy" />
+            </div>
           </Reveal>
-          <dl className="mt-16 grid gap-px overflow-hidden rounded-sm border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
-            {[
-              ["5%", "GST, and no PST", "Alberta is the only province with no sales tax on top of GST."],
-              [`${SOURCES.winterMonths.value} months`, "of winter, by default", "Cold weather raises fuel and electricity use. Northern Albertans can set more."],
-              [money(SOURCES.evAnnualTax.value), "Alberta EV tax a year", "Battery-electric cars pay it every year. Hybrids and plug-in hybrids don't."],
-              ["5 pm", "on the Henday", "Stop-and-go traffic changes fuel use. Tell us when you drive."],
-            ].map(([big, label, text], i) => (
-              <Reveal key={label} delay={i * 120} className="bg-[rgba(10,10,13,0.85)] p-8">
-                <dt className="font-display text-5xl font-light text-fg">{big}</dt>
-                <dd>
-                  <p className="label mt-4 text-accent">{label}</p>
-                  <p className="mt-3 leading-relaxed text-muted">{text}</p>
-                </dd>
-              </Reveal>
-            ))}
-          </dl>
+          <Reveal delay={120} className="lg:pr-10">
+            <p className="eyebrow text-muted">Electric, hybrid or gas</p>
+            <h2 className="title mt-4 text-3xl sm:text-[2.6rem]">Charge at home, or fill up on the way</h2>
+            <p className="prose-serif mt-6 max-w-md text-muted">
+              Home electricity at ${SOURCES.electricityHome.value.toFixed(3)} a kWh, regular gas at ${SOURCES.gasRegular.value.toFixed(2)} a litre,
+              and the {money(SOURCES.evAnnualTax.value)} Alberta EV tax. We use what each car actually burns, from federal test data, and add more for cold
+              weather and city traffic.
+            </p>
+            <Link href="/compare" className="btn-line eyebrow mt-9 inline-block px-6 py-3 text-fg">
+              Compare fuel types
+            </Link>
+          </Reveal>
         </div>
       </section>
 
-      {/* VI. Every number has a source */}
-      <section className="border-t border-line px-5 py-28 sm:px-10">
-        <div className="mx-auto grid max-w-[1400px] gap-14 lg:grid-cols-[1fr_1.4fr]">
-          <Reveal>
-            <p className="label text-accent">Our method</p>
-            <h2 className="mt-5 font-display text-5xl font-light leading-tight sm:text-6xl">Every number has a source.</h2>
-            <p className="mt-6 max-w-md text-lg leading-relaxed text-muted">
-              Each default shows where it came from and when we checked it. Change any figure, reset it with one click, and share the result with a link.
-            </p>
-            <Link href="/how-we-calculate" className="btn-line label mt-10 inline-block px-8 py-4 text-fg">
-              How we calculate
-            </Link>
+      {/* IX. Framed photo panel: every number has a source */}
+      <section className="bg-soft px-5 py-24 sm:px-10 sm:py-32">
+        <div className="mx-auto max-w-[1280px]">
+          <Reveal className="relative isolate overflow-hidden text-white">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={IMG.snow} alt="" className="ken absolute inset-0 -z-10 h-full w-full object-cover" loading="lazy" />
+            <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(20,18,16,0.78)_0%,rgba(20,18,16,0.35)_60%,rgba(20,18,16,0.1)_100%)]" />
+            <div className="max-w-lg px-8 py-20 sm:px-14 sm:py-28">
+              <p className="eyebrow text-white/85">Our method</p>
+              <h2 className="title mt-4 text-3xl sm:text-4xl">Every number has a source</h2>
+              <p className="prose-serif mt-5 text-white/90">
+                Each default shows where it came from and when we checked it. Change any figure, reset it with one click, and share the result with a link.
+              </p>
+              <Link href="/how-we-calculate" className="btn-ghost eyebrow mt-8 inline-block px-7 py-3.5">
+                How we calculate
+              </Link>
+            </div>
           </Reveal>
-          <Reveal delay={150}>
-            <dl className="border-t border-line">
+          <Reveal delay={120} className="mx-auto mt-16 max-w-4xl">
+            <dl className="border-t border-line-strong">
               {ledger.map((row) => (
-                <div key={row.what} className="grid gap-1 border-b border-line py-5 sm:grid-cols-[180px_1fr_auto] sm:items-baseline sm:gap-6">
-                  <dt className="label text-muted">{row.what}</dt>
-                  <dd className="font-display text-lg italic text-muted sm:order-none">{row.from}</dd>
-                  <dd className="font-sans text-xl font-light text-fg sm:text-right">{row.value}</dd>
+                <div key={row.what} className="grid gap-1 border-b border-line py-5 sm:grid-cols-[170px_1fr_auto] sm:items-baseline sm:gap-6">
+                  <dt className="eyebrow text-fg">{row.what}</dt>
+                  <dd className="prose-serif text-sm italic text-muted">{row.from}</dd>
+                  <dd className="font-label text-xl font-light sm:text-right">{row.value}</dd>
                 </div>
               ))}
             </dl>
@@ -235,34 +313,41 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* VII. Closing */}
-      <section className="grain relative isolate flex min-h-[80svh] items-center overflow-hidden border-t border-line">
-        <NightDrive className="-z-10 opacity-70" still />
-        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_center,rgba(7,7,10,0.55),rgba(7,7,10,0.95)_75%)]" />
-        <div className="mx-auto w-full max-w-[1400px] px-5 py-28 text-center sm:px-10">
-          <Reveal>
-            <p className="label text-accent">Three steps</p>
-            <h2 className="mx-auto mt-6 max-w-4xl font-display text-5xl font-light leading-tight sm:text-7xl">Find the real price of your next car.</h2>
+      {/* X. Three steps */}
+      <section className="bg-white px-5 py-28 sm:px-10 sm:py-36">
+        <div className="mx-auto max-w-[1280px]">
+          <Reveal className="mx-auto max-w-2xl text-center">
+            <p className="eyebrow text-muted">Three steps</p>
+            <h2 className="title mt-4 text-3xl sm:text-[2.6rem]">From sticker price to real price</h2>
           </Reveal>
-          <ol className="mx-auto mt-16 grid max-w-5xl gap-10 text-left md:grid-cols-3">
+          <ol className="mt-16 grid gap-12 md:grid-cols-3">
             {[
               ["Pick up to four cars", "Search, or choose year, make, model and version. Then pick loan, lease or cash."],
               ["Answer four quick questions", "How far you drive, when you drive, how long you'll keep the car and where you live."],
               ["Compare like for like", "One clear answer, the real cost after resale, per month and per km, and a year-by-year chart."],
             ].map(([title, text], i) => (
-              <Reveal as="li" key={title} delay={i * 140} className="border-t border-accent/60 pt-6">
-                <span className="label text-accent">{ROMAN[i]}</span>
-                <h3 className="mt-3 font-display text-2xl">{title}</h3>
-                <p className="mt-2 leading-relaxed text-muted">{text}</p>
+              <Reveal as="li" key={title} delay={i * 140} className="text-center">
+                <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-line-strong font-display text-2xl italic text-accent">{ROMAN[i]}</span>
+                <h3 className="title mt-6 text-lg">{title}</h3>
+                <p className="prose-serif mx-auto mt-3 max-w-xs text-muted">{text}</p>
               </Reveal>
             ))}
           </ol>
-          <Reveal className="mt-16">
-            <Link href="/compare" className="btn-gold label inline-block px-10 py-5">
-              Start a comparison
-            </Link>
-          </Reveal>
         </div>
+      </section>
+
+      {/* XI. Closing photo band */}
+      <section className="relative isolate flex min-h-[70svh] items-center justify-center overflow-hidden text-center text-white">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={IMG.valley} alt="" className="absolute inset-0 -z-10 h-full w-full object-cover" loading="lazy" />
+        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-black/35" />
+        <Reveal className="px-5 py-24">
+          <p className="eyebrow text-white/85">Your next car</p>
+          <h2 className="title mx-auto mt-4 max-w-3xl text-3xl sm:text-5xl">Know the real price before you sign</h2>
+          <Link href="/compare" className="btn-ghost eyebrow mt-10 inline-block px-9 py-4">
+            Start a comparison
+          </Link>
+        </Reveal>
       </section>
     </div>
   );

@@ -124,11 +124,11 @@ export function AddVehicle({
       onClose={close}
       onCancel={close}
       aria-labelledby="add-vehicle-title"
-      className="m-auto w-[min(720px,calc(100vw-2rem))] max-h-[90vh] rounded-sm border border-line-strong bg-panel p-0 text-fg shadow-[0_40px_120px_rgba(0,0,0,0.8)] backdrop:bg-black/75 backdrop:backdrop-blur-sm"
+      className="m-auto w-[min(720px,calc(100vw-2rem))] max-h-[90vh] rounded-sm border border-line-strong bg-panel p-0 text-fg shadow-[0_40px_120px_rgba(34,31,28,0.25)] backdrop:bg-black/40 backdrop:backdrop-blur-sm"
     >
       <div className="flex max-h-[90vh] flex-col">
         <div className="flex items-center justify-between border-b border-line px-6 py-4">
-          <h2 id="add-vehicle-title" className="font-display text-3xl font-light">
+          <h2 id="add-vehicle-title" className="title text-2xl">
             Add a vehicle
           </h2>
           <button type="button" onClick={close} aria-label="Close" className="rounded-full p-2 text-2xl leading-none hover:bg-soft">

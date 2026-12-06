@@ -89,9 +89,9 @@ export default function HowWeCalculate() {
   return (
     <article className="mx-auto max-w-3xl px-4 py-16 leading-relaxed sm:px-6 sm:py-24">
       <p className="label text-accent">Our method</p>
-      <h1 className="mt-5 font-display text-6xl font-light leading-none sm:text-7xl">How we calculate</h1>
+      <h1 className="title mt-5 text-4xl sm:text-5xl">How we calculate</h1>
       <hr className="gold-rule mt-10 w-32" />
-      <p className="mt-10 font-display text-2xl font-light italic leading-snug text-fg">
+      <p className="prose-serif mt-10 text-xl italic leading-snug text-fg">
         Fairdrive estimates the full cost of getting and running a car in Alberta over the period you choose. This page lists every
         formula, every default and every source, with the date we checked it. All defaults can be changed on the compare page.
       </p>
@@ -370,11 +370,11 @@ function Toc() {
 }
 
 const H2 = ({ id, children }: { id: string; children: React.ReactNode }) => (
-  <h2 id={id} className="mt-20 scroll-mt-24 border-t border-line pt-10 font-display text-4xl font-light">
+  <h2 id={id} className="title mt-20 scroll-mt-24 border-t border-line pt-10 text-2xl sm:text-3xl">
     {children}
   </h2>
 );
-const H3 = ({ children }: { children: React.ReactNode }) => <h3 className="mt-8 font-display text-2xl">{children}</h3>;
+const H3 = ({ children }: { children: React.ReactNode }) => <h3 className="title mt-8 text-lg">{children}</h3>;
 const A = ({ href, children }: { href: string; children: React.ReactNode }) => (
   <a href={href} className="text-accent underline underline-offset-2 hover:text-accent-strong" target="_blank" rel="noreferrer">
     {children}
@@ -382,7 +382,7 @@ const A = ({ href, children }: { href: string; children: React.ReactNode }) => (
 );
 const Formula = ({ title, children }: { title: string; children: React.ReactNode }) => (
   <div className="mt-5">
-    <h3 className="font-display text-xl text-accent-strong">{title}</h3>
+    <h3 className="title text-base text-accent-strong">{title}</h3>
     <p className="mt-1 text-[15px]">{children}</p>
   </div>
 );

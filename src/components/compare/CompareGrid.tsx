@@ -152,7 +152,7 @@ export function CompareGrid({
     <div className="print-full">
       <div ref={sentinelRef} aria-hidden />
       {/* Sticky column headers */}
-      <div className="sticky top-0 z-30 border-b border-line bg-panel shadow-[0_1px_0_rgba(0,0,0,0.4)] print:static">
+      <div className="sticky top-0 z-30 border-b border-line bg-panel shadow-[0_1px_0_rgba(34,31,28,0.08)] print:static">
         {/* Phones and tablets: buttons to move between columns (swiping works too) */}
         {cols.length > 0 && (
           <div className={`no-print mx-auto max-w-7xl items-center justify-between px-4 pt-2 text-xs text-muted sm:px-6 lg:hidden ${fit ? "hidden sm:flex" : "flex"}`}>
@@ -251,7 +251,7 @@ export function CompareGrid({
                       type="button"
                       aria-expanded={isOpen}
                       onClick={() => setOpen((o) => ({ ...o, [s.id]: !isOpen }))}
-                      className="flex w-full items-center justify-between py-4 text-left font-display text-2xl font-normal hover:text-accent"
+                      className="flex w-full items-center justify-between py-4 text-left title text-xl hover:text-accent"
                     >
                       <span>
                         {s.title}
@@ -336,7 +336,7 @@ function ColumnHeader({ c, isLowest, basis, compact }: { c: Col; isLowest: boole
         <p className="mt-1 text-[10px] leading-tight text-muted">No free photo found for this model.</p>
       )}
       </div>
-      <h2 className={`pr-9 font-display font-medium leading-snug ${compact ? "truncate text-base" : "mt-2 text-lg sm:text-xl"}`} title={name}>
+      <h2 className={`pr-9 font-label font-normal uppercase tracking-[0.04em] leading-snug ${compact ? "truncate text-base" : "mt-2 text-lg sm:text-xl"}`} title={name}>
         {name}
       </h2>
       <p className={`text-xs text-muted ${compact ? "hidden" : ""}`}>

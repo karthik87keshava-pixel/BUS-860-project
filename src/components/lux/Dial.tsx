@@ -38,18 +38,18 @@ export function Dial({
     const r1 = R - (major ? 14 : mid ? 9 : 5);
     return { a, major, mid, r1, deg, i };
   });
-  const gold = highlight ? "#e2c78f" : "#c9a96e";
+  const gold = highlight ? "#5f4b33" : "#7d6548";
 
   return (
     <figure className={className}>
       <svg ref={ref} viewBox="0 0 200 200" className="w-full" role="img" aria-label={`${label}: ${valueText}${sub ? `, ${sub}` : ""}`}>
         <defs>
           <radialGradient id={face} cx="50%" cy="40%" r="65%">
-            <stop offset="0%" stopColor="#1b1a1e" />
-            <stop offset="100%" stopColor="#0a0a0c" />
+            <stop offset="0%" stopColor="#ffffff" />
+            <stop offset="100%" stopColor="#f1ede6" />
           </radialGradient>
         </defs>
-        <circle cx={C} cy={C} r={R + 6} fill={`url(#${face})`} stroke="rgba(243,239,231,0.14)" strokeWidth="0.8" />
+        <circle cx={C} cy={C} r={R + 6} fill={`url(#${face})`} stroke="rgba(34,31,28,0.18)" strokeWidth="0.8" />
         <circle cx={C} cy={C} r={R - 20} fill="none" stroke={gold} strokeOpacity="0.45" strokeWidth="0.6" />
         {ticks.map((t) => (
           <line
@@ -58,22 +58,22 @@ export function Dial({
             y1={r2(C - Math.cos(t.a) * t.r1)}
             x2={r2(C + Math.sin(t.a) * R)}
             y2={r2(C - Math.cos(t.a) * R)}
-            stroke={t.major ? gold : "rgba(243,239,231,0.55)"}
+            stroke={t.major ? gold : "rgba(34,31,28,0.45)"}
             strokeWidth={t.major ? 1.6 : t.mid ? 0.9 : 0.45}
           />
         ))}
         {[0, 0.5, 1].map((f) => {
           const a = ((-135 + f * 270) * Math.PI) / 180;
           return (
-            <text key={f} x={r2(C + Math.sin(a) * (R - 26))} y={r2(C - Math.cos(a) * (R - 26) + 3)} textAnchor="middle" fill="#a8a399" fontSize="8" fontFamily="var(--font-label)">
+            <text key={f} x={r2(C + Math.sin(a) * (R - 26))} y={r2(C - Math.cos(a) * (R - 26) + 3)} textAnchor="middle" fill="#69625a" fontSize="8" fontFamily="var(--font-label)">
               {(max * f).toFixed(2).replace(/^0/, "")}
             </text>
           );
         })}
-        <text x={C} y={C - 24} textAnchor="middle" fill="#a8a399" fontSize="6.5" letterSpacing="2.2" fontFamily="var(--font-label)">
+        <text x={C} y={C - 24} textAnchor="middle" fill="#69625a" fontSize="6.5" letterSpacing="2.2" fontFamily="var(--font-label)">
           {label.toUpperCase()}
         </text>
-        <text x={C} y={C + 47} textAnchor="middle" fill="#f3efe7" fontSize="21" fontWeight="300" fontFamily="var(--font-sans)">
+        <text x={C} y={C + 47} textAnchor="middle" fill="#221f1c" fontSize="21" fontWeight="300" fontFamily="var(--font-label)">
           {valueText}
         </text>
         <g
@@ -87,9 +87,9 @@ export function Dial({
           <circle cx={C} cy={C - R + 30} r="2" fill="none" stroke={gold} strokeWidth="0.8" />
         </g>
         <circle cx={C} cy={C} r="4" fill={gold} />
-        <circle cx={C} cy={C} r="1.5" fill="#0a0a0c" />
+        <circle cx={C} cy={C} r="1.5" fill="#ffffff" />
       </svg>
-      {sub && <figcaption className="mt-3 text-center font-display text-lg italic text-muted">{sub}</figcaption>}
+      {sub && <figcaption className="prose-serif mt-3 text-center text-sm italic text-muted">{sub}</figcaption>}
     </figure>
   );
 }

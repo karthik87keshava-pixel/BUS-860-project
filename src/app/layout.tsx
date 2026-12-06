@@ -7,6 +7,8 @@ import "@fontsource/cormorant-garamond/400-italic.css";
 import "@fontsource/open-sans/300.css";
 import "@fontsource/open-sans/400.css";
 import "@fontsource/open-sans/600.css";
+import "@fontsource/lora/400.css";
+import "@fontsource/lora/400-italic.css";
 import "./globals.css";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -33,7 +35,7 @@ export const metadata: Metadata = {
   twitter: { card: "summary", title: `Fairdrive — ${TAGLINE}`, description: DESCRIPTION },
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#07070a" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#ffffff" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (

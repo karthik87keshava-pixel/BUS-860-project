@@ -7,12 +7,12 @@ import { useUnits } from "@/lib/units";
 export function SiteFooter() {
   const { units, setUnits } = useUnits();
   return (
-    <footer className="relative mt-24 border-t border-line bg-[linear-gradient(180deg,#0b0b0e,#050507)] text-sm text-muted print:mt-6 print:bg-none">
+    <footer className="relative mt-24 border-t border-line bg-soft text-sm text-muted print:mt-6 print:bg-white">
       <div className="mx-auto max-w-[1600px] px-5 sm:px-10">
         <div className="no-print flex flex-col items-center gap-4 border-b border-line py-16 text-center">
           <Emblem className="h-10 w-10 text-accent" />
           <p className="font-label text-lg font-light tracking-[0.5em] text-fg">FAIRDRIVE</p>
-          <p className="font-display text-xl italic text-muted">The fair cost of every kilometre.</p>
+          <p className="prose-serif italic text-muted">The fair cost of every kilometre.</p>
         </div>
 
         <div className="grid gap-10 py-14 md:grid-cols-[2fr_1fr_1fr]">
@@ -27,7 +27,7 @@ export function SiteFooter() {
             </p>
             <p>
               Vehicle data: Natural Resources Canada Fuel Consumption Ratings, downloaded {DATA_DATES.vehicles}. Prices and Alberta
-              defaults checked {DATA_DATES.defaults}. Car photos: Wikimedia Commons (credits under each photo).
+              defaults checked {DATA_DATES.defaults}. Car photos: Wikimedia Commons (credits under each photo). Film and other photos: Pexels.
             </p>
           </div>
 

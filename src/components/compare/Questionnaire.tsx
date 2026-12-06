@@ -2,7 +2,6 @@
 // A short questionnaire in plain words. Each answer fills an existing input ("Your driving"); every question can be skipped.
 import { useEffect, useRef, useState } from "react";
 import type { SharedInputs } from "@/lib/calc";
-import { NightDrive } from "@/components/lux/NightDrive";
 import { CHARGING, DISTANCE, REGIONS, TRAFFIC, type SharedPatch } from "@/lib/questionnaire";
 
 type Step = "distance" | "traffic" | "years" | "region" | "charging";
@@ -52,9 +51,9 @@ export function Questionnaire({
       type="button"
       aria-pressed={selected}
       onClick={onClick}
-      className={`group w-full rounded-sm border px-5 py-4 text-left backdrop-blur-md transition duration-300 hover:border-accent hover:bg-[rgba(201,169,110,0.08)] ${selected ? "border-accent bg-[rgba(201,169,110,0.12)]" : "border-line-strong bg-[rgba(17,17,20,0.55)]"}`}
+      className={`group w-full rounded-sm border px-5 py-4 text-left backdrop-blur-md transition duration-300 hover:border-fg ${selected ? "border-accent bg-accent-soft" : "border-line-strong bg-white"}`}
     >
-      <span className="block font-display text-xl sm:text-2xl">{label}</span>
+      <span className="title block text-base sm:text-lg">{label}</span>
       {hint && <span className="mt-0.5 block text-sm text-muted">{hint}</span>}
     </button>
   );
@@ -64,15 +63,15 @@ export function Questionnaire({
       ref={ref}
       onClose={onClose}
       aria-labelledby="q-title"
-      className="fixed inset-0 m-0 h-full max-h-none w-full max-w-none overflow-y-auto bg-bg p-0 text-fg backdrop:bg-black"
+      className="fixed inset-0 m-0 h-full max-h-none w-full max-w-none overflow-y-auto bg-white p-0 text-fg backdrop:bg-white"
     >
       {open && (
-        <div aria-hidden="true" className="pointer-events-none fixed inset-0">
-          <NightDrive density="lite" still className="opacity-60 blur-[6px]" />
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_40%,rgba(7,7,10,0.55),rgba(7,7,10,0.95)_70%)]" />
+        <div aria-hidden="true" className="pointer-events-none fixed inset-y-0 left-0 hidden w-[42%] lg:block">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/video/hero-2.jpg" alt="" className="h-full w-full object-cover" />
         </div>
       )}
-      <div className="relative mx-auto flex min-h-full w-full max-w-2xl flex-col justify-center px-5 py-10 sm:px-8">
+      <div className="relative mx-auto flex min-h-full w-full max-w-2xl flex-col justify-center px-5 py-10 sm:px-8 lg:ml-[calc(42%+4rem)] lg:mr-16">
         <div className="flex items-center justify-between gap-4">
           <p className="label whitespace-nowrap text-accent">
             Question {Math.min(i, steps.length - 1) + 1} of {steps.length}
@@ -89,7 +88,7 @@ export function Questionnaire({
 
         {step === "distance" && (
           <>
-            <h2 id="q-title" className="mt-10 font-display text-4xl font-light leading-tight sm:text-5xl">How far do you drive on a typical day?</h2>
+            <h2 id="q-title" className="title mt-10 text-3xl sm:text-4xl">How far do you drive on a typical day?</h2>
             <div className="mt-8 grid gap-2.5">
               {DISTANCE.map((o) => (
                 <Option
@@ -116,7 +115,7 @@ export function Questionnaire({
                   value={yearly}
                   onChange={(e) => setYearly(e.target.value)}
                   placeholder="e.g. 18,000"
-                  className="mt-1 w-full rounded-sm border border-line-strong bg-[rgba(17,17,20,0.6)] px-3 py-2.5"
+                  className="mt-1 w-full rounded-sm border border-line-strong bg-white px-3 py-2.5"
                 />
               </label>
               <button type="submit" className="btn-line label px-5 py-3 text-fg">
@@ -128,8 +127,8 @@ export function Questionnaire({
 
         {step === "traffic" && (
           <>
-            <h2 id="q-title" className="mt-10 font-display text-4xl font-light leading-tight sm:text-5xl">When do you usually drive?</h2>
-            <p className="mt-3 font-display text-lg italic text-muted">Stop-and-go traffic uses more gas. Hybrids and electric cars lose much less.</p>
+            <h2 id="q-title" className="title mt-10 text-3xl sm:text-4xl">When do you usually drive?</h2>
+            <p className="prose-serif mt-3 italic text-muted">Stop-and-go traffic uses more gas. Hybrids and electric cars lose much less.</p>
             <div className="mt-8 grid gap-2.5">
               {TRAFFIC.map((o) => (
                 <Option key={o.id} label={o.label} hint={o.hint} selected={picked("cityShare") && shared.cityShare === o.cityShare} onClick={() => choose({ cityShare: o.cityShare })} />
@@ -140,7 +139,7 @@ export function Questionnaire({
 
         {step === "years" && (
           <>
-            <h2 id="q-title" className="mt-10 font-display text-4xl font-light leading-tight sm:text-5xl">How many years will you keep the car?</h2>
+            <h2 id="q-title" className="title mt-10 text-3xl sm:text-4xl">How many years will you keep the car?</h2>
             <div className="mt-8 grid grid-cols-4 gap-2.5">
               {[1, 2, 3, 4, 5, 6, 7, 8].map((y) => (
                 <button
@@ -148,7 +147,7 @@ export function Questionnaire({
                   type="button"
                   aria-pressed={picked("years") && shared.years === y}
                   onClick={() => choose({ years: y })}
-                  className={`rounded-sm border px-2 py-4 text-center font-display text-3xl backdrop-blur-md transition hover:border-accent ${picked("years") && shared.years === y ? "border-accent bg-[rgba(201,169,110,0.12)]" : "border-line-strong bg-[rgba(17,17,20,0.55)]"}`}
+                  className={`rounded-sm border px-2 py-4 text-center font-label text-3xl font-light transition hover:border-fg ${picked("years") && shared.years === y ? "border-accent bg-accent-soft" : "border-line-strong bg-white"}`}
                 >
                   {y}
                   <span className="label mt-1 block text-[0.6rem] text-muted">{y === 5 ? "typical" : y === 1 ? "year" : "years"}</span>
@@ -160,8 +159,8 @@ export function Questionnaire({
 
         {step === "region" && (
           <>
-            <h2 id="q-title" className="mt-10 font-display text-4xl font-light leading-tight sm:text-5xl">Where in Alberta do you live?</h2>
-            <p className="mt-3 font-display text-lg italic text-muted">Longer winters mean more fuel and less electric range.</p>
+            <h2 id="q-title" className="title mt-10 text-3xl sm:text-4xl">Where in Alberta do you live?</h2>
+            <p className="prose-serif mt-3 italic text-muted">Longer winters mean more fuel and less electric range.</p>
             <div className="mt-8 grid gap-2.5">
               {REGIONS.map((o) => (
                 <Option key={o.id} label={o.label} hint={`${o.hint} · about ${o.winterMonths} winter months`} selected={region === o.id} onClick={() => choose({ winterMonths: o.winterMonths }, o.id)} />
@@ -172,8 +171,8 @@ export function Questionnaire({
 
         {step === "charging" && (
           <>
-            <h2 id="q-title" className="mt-10 font-display text-4xl font-light leading-tight sm:text-5xl">Can you charge at home?</h2>
-            <p className="mt-3 font-display text-lg italic text-muted">Home electricity costs much less than public fast charging.</p>
+            <h2 id="q-title" className="title mt-10 text-3xl sm:text-4xl">Can you charge at home?</h2>
+            <p className="prose-serif mt-3 italic text-muted">Home electricity costs much less than public fast charging.</p>
             <div className="mt-8 grid gap-2.5">
               {CHARGING.map((o) => (
                 <Option
