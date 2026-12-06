@@ -152,7 +152,7 @@ export function CompareGrid({
     <div className="print-full">
       <div ref={sentinelRef} aria-hidden />
       {/* Sticky column headers */}
-      <div className="sticky top-0 z-30 border-b border-line bg-white shadow-[0_1px_0_rgba(0,0,0,0.02)] print:static">
+      <div className="sticky top-0 z-30 border-b border-line bg-panel shadow-[0_1px_0_rgba(0,0,0,0.4)] print:static">
         {/* Phones and tablets: buttons to move between columns (swiping works too) */}
         {cols.length > 0 && (
           <div className={`no-print mx-auto max-w-7xl items-center justify-between px-4 pt-2 text-xs text-muted sm:px-6 lg:hidden ${fit ? "hidden sm:flex" : "flex"}`}>
@@ -216,7 +216,7 @@ export function CompareGrid({
               <span className="text-muted">Show the cost</span>
               <div className="inline-flex rounded-full border border-line p-0.5" role="group" aria-label="Show the cost for the whole period or per month">
                 {[false, true].map((m) => (
-                  <button key={String(m)} type="button" aria-pressed={monthly === m} onClick={() => setMonthly(m)} className={`rounded-full px-3 py-1 ${monthly === m ? "bg-accent text-white" : "text-muted hover:text-fg"}`}>
+                  <button key={String(m)} type="button" aria-pressed={monthly === m} onClick={() => setMonthly(m)} className={`rounded-full px-3 py-1 ${monthly === m ? "bg-accent text-on-accent" : "text-muted hover:text-fg"}`}>
                     {m ? "Per month" : `Over ${years} year${years > 1 ? "s" : ""}`}
                   </button>
                 ))}
@@ -226,7 +226,7 @@ export function CompareGrid({
             {controls && <div className="no-print sticky left-0 flex w-[calc(100vw-2rem)] flex-wrap items-center gap-x-8 gap-y-3 border-t border-fg py-3 sm:w-auto">{controls}</div>}
             <div className="no-print sticky left-0 flex w-[calc(100vw-2rem)] items-center justify-between border-t border-line py-3 sm:w-auto">
               <p className="text-xs text-muted">
-                <span className="mr-1 inline-block rounded-md border border-zinc-300 bg-zinc-50 px-1.5 align-middle">$ 0</span> boxes are numbers you can change; plain
+                <span className="mr-1 inline-block rounded-md border border-line-strong bg-soft px-1.5 align-middle">$ 0</span> boxes are numbers you can change; plain
                 numbers are calculated.
               </p>
               <button
@@ -304,7 +304,7 @@ function ColumnHeader({ c, isLowest, basis, compact }: { c: Col; isLowest: boole
         type="button"
         onClick={c.remove}
         aria-label={`Remove ${name}`}
-        className="no-print absolute right-4 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-xl leading-none text-muted shadow-sm hover:text-fg"
+        className="no-print absolute right-4 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-panel/90 text-xl leading-none text-muted shadow-sm hover:text-fg"
       >
         ×
       </button>
@@ -357,7 +357,7 @@ function ColumnHeader({ c, isLowest, basis, compact }: { c: Col; isLowest: boole
               type="button"
               aria-pressed={c.inputs.payment === p}
               onClick={() => c.setPayment(p)}
-              className={`rounded-full px-2 py-1 capitalize sm:px-3 ${c.inputs.payment === p ? "bg-accent text-white" : "text-muted hover:text-fg print:hidden"}`}
+              className={`rounded-full px-2 py-1 capitalize sm:px-3 ${c.inputs.payment === p ? "bg-accent text-on-accent" : "text-muted hover:text-fg print:hidden"}`}
             >
               {p}
             </button>
@@ -374,7 +374,7 @@ function ColumnHeader({ c, isLowest, basis, compact }: { c: Col; isLowest: boole
                 type="button"
                 aria-pressed={c.inputs.condition === k}
                 onClick={() => c.setOverride("condition", k)}
-                className={`rounded-full px-2 py-1 capitalize sm:px-3 ${c.inputs.condition === k ? "bg-fg text-white" : "text-muted hover:text-fg print:hidden"}`}
+                className={`rounded-full px-2 py-1 capitalize sm:px-3 ${c.inputs.condition === k ? "bg-fg text-on-accent" : "text-muted hover:text-fg print:hidden"}`}
               >
                 {k}
               </button>
@@ -382,7 +382,7 @@ function ColumnHeader({ c, isLowest, basis, compact }: { c: Col; isLowest: boole
           </div>
         )}
         {isLowest && (
-          <span className="rounded-full bg-accent px-2.5 py-1 text-xs font-semibold text-white" title={basis === "running" ? "Lowest running costs" : "Lowest net cost"}>
+          <span className="rounded-full bg-accent px-2.5 py-1 text-xs font-semibold text-on-accent" title={basis === "running" ? "Lowest running costs" : "Lowest net cost"}>
             Lowest cost
           </span>
         )}
@@ -525,7 +525,7 @@ function buildSections(shared: SharedInputs, units: Units): Section[] {
                 aria-label="New or used"
                 value={c.inputs.condition}
                 onChange={(e) => c.setOverride("condition", e.target.value as "new" | "used")}
-                className="rounded-md border border-zinc-300 bg-zinc-50 px-2 py-1"
+                className="rounded-md border border-line-strong bg-soft px-2 py-1"
               >
                 <option value="new">New</option>
                 <option value="used">Used</option>

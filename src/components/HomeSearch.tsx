@@ -22,10 +22,10 @@ export function HomeSearch() {
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Type a car, e.g. 2024 civic hybrid"
-          className="w-full rounded-full border border-zinc-400 bg-white px-5 py-3.5 text-base outline-none focus:border-accent"
+          className="w-full rounded-full border border-line bg-panel px-5 py-3.5 text-base outline-none focus:border-accent"
         />
       </label>
-      <button type="submit" className="rounded-full bg-accent px-7 py-3.5 text-base font-medium text-white hover:bg-accent-strong">
+      <button type="submit" className="rounded-full bg-accent px-7 py-3.5 text-base font-medium text-on-accent hover:bg-accent-strong">
         Start a comparison
       </button>
     </form>

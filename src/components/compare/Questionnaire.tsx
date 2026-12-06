@@ -51,7 +51,7 @@ export function Questionnaire({
       type="button"
       aria-pressed={selected}
       onClick={onClick}
-      className={`w-full rounded-xl border px-4 py-3 text-left transition hover:border-accent ${selected ? "border-accent bg-accent-soft" : "border-line bg-white"}`}
+      className={`w-full rounded-xl border px-4 py-3 text-left transition hover:border-accent ${selected ? "border-accent bg-accent-soft" : "border-line bg-panel"}`}
     >
       <span className="block font-medium">{label}</span>
       {hint && <span className="block text-sm text-muted">{hint}</span>}
@@ -63,7 +63,7 @@ export function Questionnaire({
       ref={ref}
       onClose={onClose}
       aria-labelledby="q-title"
-      className="m-auto w-[min(34rem,calc(100vw-2rem))] rounded-2xl border border-line bg-white p-0 text-fg shadow-xl backdrop:bg-black/40"
+      className="m-auto w-[min(34rem,calc(100vw-2rem))] rounded-2xl border border-line bg-panel p-0 text-fg shadow-xl backdrop:bg-black/40"
     >
       <div className="p-6">
         <div className="flex items-center justify-between gap-4">
@@ -76,7 +76,7 @@ export function Questionnaire({
         </div>
         <div className="mt-2 flex gap-1" aria-hidden>
           {steps.map((s, k) => (
-            <span key={s} className={`h-1 flex-1 rounded-full ${k <= i ? "bg-accent" : "bg-zinc-200"}`} />
+            <span key={s} className={`h-1 flex-1 rounded-full ${k <= i ? "bg-accent" : "bg-line"}`} />
           ))}
         </div>
 
@@ -109,7 +109,7 @@ export function Questionnaire({
                   value={yearly}
                   onChange={(e) => setYearly(e.target.value)}
                   placeholder="e.g. 18,000"
-                  className="mt-1 w-full rounded-md border border-zinc-300 bg-zinc-50 px-3 py-2"
+                  className="mt-1 w-full rounded-md border border-line-strong bg-soft px-3 py-2"
                 />
               </label>
               <button type="submit" className="rounded-full border border-accent px-4 py-2 font-medium text-accent hover:bg-accent-soft">
@@ -185,7 +185,7 @@ export function Questionnaire({
           <button type="button" onClick={() => setI(Math.max(0, i - 1))} disabled={i === 0} className="rounded-full border border-line px-4 py-2 hover:border-fg disabled:opacity-40">
             Back
           </button>
-          <button type="button" onClick={next} className="rounded-full bg-accent px-5 py-2 font-medium text-white hover:bg-accent-strong">
+          <button type="button" onClick={next} className="rounded-full bg-accent px-5 py-2 font-medium text-on-accent hover:bg-accent-strong">
             {i + 1 >= steps.length ? "Done" : "Keep this, next"}
           </button>
         </div>

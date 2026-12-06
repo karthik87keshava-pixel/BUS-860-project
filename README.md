@@ -51,7 +51,10 @@ See the end of `DECISIONS.md` for the current status and what's left for Decembe
 
 ## Going back to the previous version
 
-The version presented in class on November 12, 2026 (before the questionnaire and usability round) is commit `ca2c871`.
+Two earlier versions are kept:
+
+- **Before the dark luxury redesign (December 2026):** commit `7410207` (white and teal design, with the questionnaire).
+- **As presented in class on November 12, 2026** (before the questionnaire and usability round): commit `ca2c871`.
 
 - **Fastest, no code:** in Vercel, open **Deployments**, find the deployment from before the change, click **⋯ → Instant Rollback** (or **Promote to Production**). The live site goes back in seconds and nothing is deleted.
-- **In the code:** ask Claude Code to "restore the site to commit ca2c871". It adds a new commit that undoes the later changes, so both versions stay in the history.
+- **In the code:** ask Claude Code to "restore the site to commit 7410207" (or `ca2c871`). It adds a new commit that undoes the later changes, so both versions stay in the history.

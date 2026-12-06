@@ -26,14 +26,14 @@ export function SiteFooter() {
         <div className="no-print md:text-right">
           <fieldset>
             <legend className="mb-2 text-xs uppercase tracking-wide">Distance units</legend>
-            <div className="inline-flex rounded-full border border-line bg-white p-0.5">
+            <div className="inline-flex rounded-full border border-line bg-panel p-0.5">
               {(["km", "mi"] as const).map((u) => (
                 <button
                   key={u}
                   type="button"
                   aria-pressed={units === u}
                   onClick={() => setUnits(u)}
-                  className={`rounded-full px-3 py-1 ${units === u ? "bg-accent text-white" : "text-muted hover:text-fg"}`}
+                  className={`rounded-full px-3 py-1 ${units === u ? "bg-accent text-on-accent" : "text-muted hover:text-fg"}`}
                 >
                   {u === "km" ? "Kilometres" : "Miles"}
                 </button>

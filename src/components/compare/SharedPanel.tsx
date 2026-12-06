@@ -41,7 +41,7 @@ export function SharedPanel({
   );
 
   return (
-    <section id="fine-tune" aria-labelledby="your-driving" className="no-print mt-12 scroll-mt-4 border-y border-line bg-white">
+    <section id="fine-tune" aria-labelledby="your-driving" className="no-print mt-12 scroll-mt-4 border-y border-line bg-panel">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <button
           type="button"
@@ -71,7 +71,7 @@ export function SharedPanel({
                     type="button"
                     aria-pressed={shared.kmMode === m}
                     onClick={() => set("kmMode", m)}
-                    className={`rounded-full border px-3 py-1 ${shared.kmMode === m ? "border-accent bg-accent text-white" : "border-line text-muted"}`}
+                    className={`rounded-full border px-3 py-1 ${shared.kmMode === m ? "border-accent bg-accent text-on-accent" : "border-line text-muted"}`}
                   >
                     {m === "daily" ? "Per day" : "Per year"}
                   </button>

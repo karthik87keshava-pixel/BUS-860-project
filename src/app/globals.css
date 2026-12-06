@@ -1,16 +1,22 @@
 @import "tailwindcss";
 
-/* Fairdrive palette: white, black text, greys, one accent teal (5.47:1 with white text; darker teal 7.58:1 for hover). */
+/* Fairdrive luxury palette: near-black, warm ivory text, champagne gold accent.
+   Contrast: fg on bg 17.4:1, muted on bg 7.6:1, gold on bg 9.0:1, on-accent on gold 9.0:1. */
 :root {
-  --bg: #ffffff;
-  --fg: #111111;
-  --muted: #5f6368;
-  --line: #e4e4e7;
-  --soft: #f5f5f5;
-  --accent: #0f766e;
-  --accent-strong: #115e59;
-  --accent-soft: #e6f2f1;
-  --warn: #9a3412;
+  --bg: #07070a;
+  --fg: #f3efe7;
+  --muted: #a8a399;
+  --line: rgba(243, 239, 231, 0.12);
+  --line-strong: rgba(243, 239, 231, 0.28);
+  --soft: #141418;
+  --panel: #111114;
+  --panel-2: #18181c;
+  --accent: #c9a96e;
+  --accent-strong: #e2c78f;
+  --accent-soft: rgba(201, 169, 110, 0.12);
+  --on-accent: #0b0b0d;
+  --warn: #f0a46b;
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -18,12 +24,18 @@
   --color-fg: var(--fg);
   --color-muted: var(--muted);
   --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
   --color-soft: var(--soft);
+  --color-panel: var(--panel);
+  --color-panel-2: var(--panel-2);
   --color-accent: var(--accent);
   --color-accent-strong: var(--accent-strong);
   --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
   --color-warn: var(--warn);
   --font-sans: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Cormorant Garamond", "Iowan Old Style", Georgia, serif;
+  --font-label: "Open Sans", "Helvetica Neue", Arial, sans-serif;
 }
 
 html {
@@ -52,6 +64,110 @@ input[type="number"] {
   -moz-appearance: textfield;
 }
 
+::selection {
+  background: rgba(201, 169, 110, 0.35);
+  color: var(--fg);
+}
+
+/* Small uppercase label, widely spaced, like a watch dial's markings */
+.label {
+  font-family: var(--font-label);
+  font-size: 0.72rem;
+  font-weight: 400;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+}
+
+/* Frosted dark glass panel */
+.glass {
+  background: rgba(17, 17, 20, 0.62);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid var(--line);
+}
+
+/* Gold text and gold hairline */
+.gold-text {
+  background: linear-gradient(100deg, #b8925a 0%, #f0dcae 45%, #c9a96e 70%, #9c7a45 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.gold-rule {
+  height: 1px;
+  border: 0;
+  background: linear-gradient(90deg, transparent, rgba(201, 169, 110, 0.85), transparent);
+}
+
+/* Film grain over big cinematic sections */
+.grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.07;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Gold pill button and outlined pill button */
+.btn-gold {
+  background: linear-gradient(135deg, #e6cd97, #c9a96e 55%, #a9874f);
+  color: var(--on-accent);
+  border-radius: 999px;
+  transition: filter 0.3s ease, box-shadow 0.3s ease, transform 0.3s ease;
+}
+.btn-gold:hover {
+  filter: brightness(1.08);
+  box-shadow: 0 0 32px rgba(201, 169, 110, 0.35);
+}
+.btn-line {
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  transition: border-color 0.3s ease, background 0.3s ease;
+}
+.btn-line:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+/* Reveal on scroll: only hidden once JS has marked the page ready, and never with reduced motion */
+.js-ready .reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity 1.1s cubic-bezier(0.2, 0.7, 0.1, 1), transform 1.1s cubic-bezier(0.2, 0.7, 0.1, 1);
+}
+.js-ready .reveal.is-in {
+  opacity: 1;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .js-ready .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+@keyframes scroll-cue {
+  0% { transform: translateY(-100%); }
+  100% { transform: translateY(200%); }
+}
+.scroll-cue::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent, var(--accent), transparent);
+  animation: scroll-cue 2.2s ease-in-out infinite;
+}
+
 input[type="range"] {
   accent-color: var(--accent);
 }
@@ -65,6 +181,32 @@ input[type="range"] {
 }
 
 @media print {
+  :root {
+    --bg: #ffffff;
+    --fg: #111111;
+    --muted: #555555;
+    --line: #dddddd;
+    --line-strong: #bbbbbb;
+    --soft: #f5f5f5;
+    --panel: #ffffff;
+    --panel-2: #ffffff;
+    --accent: #7a5c22;
+    --accent-strong: #7a5c22;
+    --accent-soft: #f6efe2;
+    --on-accent: #ffffff;
+    color-scheme: light;
+  }
+  .glass {
+    background: #fff;
+    backdrop-filter: none;
+  }
+  .gold-text {
+    color: #7a5c22;
+    background: none;
+  }
+  .grain::after {
+    display: none;
+  }
   .no-print {
     display: none !important;
   }

@@ -231,7 +231,7 @@ export function AddVehicle({
               {(["loan", "lease", "cash"] as const).map((p) => (
                 <label
                   key={p}
-                  className={`cursor-pointer rounded-full border px-4 py-1.5 text-sm capitalize ${payment === p ? "border-accent bg-accent text-white" : "border-line bg-white"}`}
+                  className={`cursor-pointer rounded-full border px-4 py-1.5 text-sm capitalize ${payment === p ? "border-accent bg-accent text-on-accent" : "border-line bg-panel"}`}
                 >
                   <input type="radio" name="payment" value={p} checked={payment === p} onChange={() => setPayment(p)} className="sr-only" />
                   {p}
@@ -242,7 +242,7 @@ export function AddVehicle({
               type="button"
               disabled={!picked}
               onClick={add}
-              className="rounded-full bg-accent px-6 py-2.5 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-40"
+              className="rounded-full bg-accent px-6 py-2.5 text-sm font-medium text-on-accent disabled:cursor-not-allowed disabled:opacity-40"
             >
               Add to comparison
             </button>
@@ -277,7 +277,7 @@ function Select({
         value={value}
         disabled={disabled}
         onChange={(e) => onChange(e.target.value)}
-        className="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2.5 text-sm disabled:opacity-40"
+        className="mt-1 w-full rounded-lg border border-line bg-panel px-3 py-2.5 text-sm disabled:opacity-40"
       >
         {children}
       </select>

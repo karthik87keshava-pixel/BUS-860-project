@@ -56,7 +56,7 @@ export function NumberField({
   return (
     <span className={`inline-flex flex-col items-start ${className}`}>
       <span
-        className={`inline-flex items-baseline rounded-md border px-2 py-1 focus-within:border-accent print:border-0 print:bg-transparent print:p-0 ${changed ? "border-accent bg-accent-soft" : "border-zinc-300 bg-zinc-50 hover:border-muted"}`}
+        className={`inline-flex items-baseline rounded-md border px-2 py-1 focus-within:border-accent print:border-0 print:bg-transparent print:p-0 ${changed ? "border-accent bg-accent-soft" : "border-line-strong bg-soft hover:border-muted"}`}
       >
         {prefix && <span className="mr-0.5 text-muted">{prefix}</span>}
         <input
@@ -129,7 +129,7 @@ export function InfoTip({ children, label = "Where this number comes from" }: { 
         <span
           id={id}
           role="note"
-          className="absolute left-0 top-6 z-40 block w-72 rounded-lg border border-line bg-white p-3 text-left text-xs font-normal normal-case leading-relaxed tracking-normal text-fg shadow-lg"
+          className="absolute left-0 top-6 z-40 block w-72 rounded-lg border border-line bg-panel p-3 text-left text-xs font-normal normal-case leading-relaxed tracking-normal text-fg shadow-lg"
         >
           {children}
         </span>
@@ -147,9 +147,9 @@ export function Toggle({ checked, onChange, label }: { checked: boolean; onChang
         aria-checked={checked}
         aria-label={label}
         onClick={() => onChange(!checked)}
-        className={`relative h-6 w-11 rounded-full transition ${checked ? "bg-accent" : "bg-zinc-300"}`}
+        className={`relative h-6 w-11 rounded-full transition ${checked ? "bg-accent" : "bg-line-strong"}`}
       >
-        <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition ${checked ? "left-[22px]" : "left-0.5"}`} />
+        <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-fg shadow transition ${checked ? "left-[22px]" : "left-0.5"}`} />
       </button>
       <span>{label}</span>
     </label>

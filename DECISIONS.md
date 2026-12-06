@@ -8,6 +8,8 @@ Every assumption, data source and design choice, with the date. Sources for each
 - **2026-10-28** — Team approved the plan. Team decisions on approval: **free data sources only** (no paid price service); **model years 2010 and later** are enough; **every vehicle must have a pre-filled price** (no empty price box).
 - **2026-10-28** — Stack: Next.js 15 + TypeScript + Tailwind CSS on Vercel, Supabase for sign-in and saved comparisons, GitHub for code. Recharts for the chart, Vitest for tests, Playwright for browser checks, Inter font (self-hosted, free licence).
 
+- **2026-12-06** — Dark luxury redesign approved by the team (design: `docs/superpowers/specs/2026-12-06-premium-redesign-design.md`). Inspired by the Patek Philippe and Rolex websites without copying them: near-black background, warm ivory text, champagne gold accent, Cormorant Garamond headings, Open Sans labels, Inter numbers (all free, self-hosted from npm). The opening "video" is a looping animation drawn in code (team chose this over stock footage). Print stays black on white. **No calculation, source or default value changed.** Revert point: commit `7410207`.
+
 ## Vehicle data
 
 - **2026-10-28** — Source: NRCan Fuel Consumption Ratings, all six English tables (conventional 1995–2014, 2015–2024, 2025, 2026; battery-electric 2012–2026; plug-in hybrid 2012–2026), downloaded through the open.canada.ca CKAN data API (`datastore_search`) because the direct file links redirect to a storage host that was blocked in our build environment. Same data either way.

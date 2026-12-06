@@ -286,7 +286,7 @@ export function CompareTool() {
           </div>
           <details className="no-print relative text-sm sm:hidden">
             <summary className="cursor-pointer list-none rounded-full border border-line px-4 py-2 font-medium [&::-webkit-details-marker]:hidden">Save or share</summary>
-            <div className="absolute left-0 z-40 mt-2 flex w-56 flex-col gap-1 rounded-xl border border-line bg-white p-2 shadow-lg">
+            <div className="absolute left-0 z-40 mt-2 flex w-56 flex-col gap-1 rounded-xl border border-line bg-panel p-2 shadow-lg">
               <button type="button" onClick={save} disabled={!cols.length} className="rounded-lg px-3 py-2 text-left font-medium text-accent hover:bg-accent-soft disabled:opacity-40">
                 {session ? (savedId ? "Save changes" : "Save") : "Sign in to save"}
               </button>
@@ -305,7 +305,7 @@ export function CompareTool() {
             <button type="button" onClick={() => window.print()} disabled={!cols.length} className="rounded-full border border-line px-4 py-2 hover:border-fg disabled:opacity-40">
               Print / PDF
             </button>
-            <button type="button" onClick={save} disabled={!cols.length} className="rounded-full bg-accent px-5 py-2 font-medium text-white hover:bg-accent-strong disabled:opacity-40">
+            <button type="button" onClick={save} disabled={!cols.length} className="rounded-full bg-accent px-5 py-2 font-medium text-on-accent hover:bg-accent-strong disabled:opacity-40">
               {session ? (savedId ? "Save changes" : "Save") : "Sign in to save"}
             </button>
           </div>
@@ -364,7 +364,7 @@ export function CompareTool() {
                 type="button"
                 title={o.hint}
                 onClick={() => applyAnswers(o.homeCharging ? { homeCharging: true, homeChargeShare: o.homeChargeShare } : { homeCharging: false })}
-                className="rounded-full border border-accent bg-white px-4 py-1.5 font-medium text-accent hover:bg-accent hover:text-white"
+                className="rounded-full border border-accent bg-panel px-4 py-1.5 font-medium text-accent hover:bg-accent hover:text-on-accent"
               >
                 {o.label}
               </button>

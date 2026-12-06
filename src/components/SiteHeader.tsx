@@ -13,7 +13,7 @@ export function SiteHeader() {
   const path = usePathname();
   const { session } = useSession();
   return (
-    <header className="no-print border-b border-line bg-white">
+    <header className="no-print border-b border-line bg-panel">
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-6 px-4 sm:px-6">
         <Link href="/" className="text-lg font-semibold tracking-tight">
           Fair<span className="text-accent">drive</span>
@@ -43,7 +43,7 @@ export function SiteHeader() {
           ) : (
             <Link
               href={`/sign-in?next=${encodeURIComponent(path ?? "/")}`}
-              className="rounded-full border border-accent px-4 py-1.5 font-medium text-accent hover:bg-accent hover:text-white"
+              className="rounded-full border border-accent px-4 py-1.5 font-medium text-accent hover:bg-accent hover:text-on-accent"
               title={isSupabaseConfigured() ? undefined : "Sign-in is not set up yet"}
             >
               Sign in

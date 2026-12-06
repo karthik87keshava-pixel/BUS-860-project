@@ -45,7 +45,7 @@ export default async function Home() {
         {a && b && (
           <Link
             href={href}
-            className="group block rounded-2xl border border-line bg-white p-5 shadow-sm transition hover:border-accent hover:shadow-md"
+            className="group block rounded-2xl border border-line bg-panel p-5 shadow-sm transition hover:border-accent hover:shadow-md"
           >
             <p className="text-xs font-medium uppercase tracking-widest text-muted">Example · both new, on a loan · {example.years} years</p>
             <div className="mt-4 grid grid-cols-2 gap-4">
@@ -63,7 +63,7 @@ export default async function Home() {
                   <p className="mt-2 text-xs text-muted">Real cost over {example.years} years</p>
                   <p className="text-2xl font-bold tracking-tight">{money(c.netCost)}</p>
                   <p className="text-xs text-muted">{money(c.perMonth)} a month</p>
-                  {c.isLowest && <span className="mt-2 inline-block rounded-full bg-accent px-2.5 py-1 text-xs font-semibold text-white">Lowest cost</span>}
+                  {c.isLowest && <span className="mt-2 inline-block rounded-full bg-accent px-2.5 py-1 text-xs font-semibold text-on-accent">Lowest cost</span>}
                 </div>
               ))}
             </div>
