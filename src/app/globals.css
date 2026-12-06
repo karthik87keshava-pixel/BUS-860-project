@@ -305,3 +305,11 @@ input[type="range"] {
     margin: 12mm;
   }
 }
+
+/* Never show the phone's own play button over the opening film */
+.hero-video::-webkit-media-controls,
+.hero-video::-webkit-media-controls-start-playback-button,
+.hero-video::-webkit-media-controls-overlay-play-button {
+  display: none !important;
+  -webkit-appearance: none;
+}

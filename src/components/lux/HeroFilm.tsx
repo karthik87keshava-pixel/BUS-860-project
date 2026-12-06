@@ -2,6 +2,9 @@
 // Full-screen opening film: a few short clips that cross-fade, each with its own title and button,
 // dots down the right side, and a pause button. Footage: Pexels (free licence, no credit required).
 // With reduced motion, it shows the still photo for each slide and never changes on its own.
+// Phones held upright get portrait clips cropped around the subject. Each clip stays hidden behind
+// its still photo until it is really playing, so a phone that blocks autoplay (for example in
+// Low Power Mode) just shows the photos instead of a black frame or a play button.
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { prefersReducedMotion } from "./useInView";
@@ -9,7 +12,9 @@ import { prefersReducedMotion } from "./useInView";
 export type FilmSlide = {
   video: string;
   videoSmall: string;
+  videoPortrait: string;
   poster: string;
+  posterPortrait: string;
   eyebrow: string;
   title: string;
   text: string;
@@ -17,43 +22,88 @@ export type FilmSlide = {
 };
 
 const SLIDE_MS = 8000;
+const PORTRAIT_QUERY = "(orientation: portrait) and (max-width: 899px)";
+type Size = "large" | "small" | "portrait";
+
+function pickSize(): Size {
+  if (window.matchMedia(PORTRAIT_QUERY).matches) return "portrait";
+  const touchTablet = window.matchMedia("(pointer: coarse) and (max-width: 1024px)").matches;
+  return window.innerWidth < 768 || touchTablet ? "small" : "large";
+}
+
+// React does not write the muted attribute into the page, and iPhones look for it before they
+// allow a clip to play without a tap. Set it by hand.
+function prepare(el: HTMLVideoElement | null) {
+  if (!el) return;
+  el.muted = true;
+  el.defaultMuted = true;
+  el.setAttribute("muted", "");
+  el.setAttribute("playsinline", "");
+  el.setAttribute("webkit-playsinline", "");
+}
 
 export function HeroFilm({ slides, children }: { slides: FilmSlide[]; children?: React.ReactNode }) {
   const [active, setActive] = useState(0);
   const [playing, setPlaying] = useState(true);
-  const [small, setSmall] = useState<boolean | null>(null); // null until we know the screen size
+  const [size, setSize] = useState<Size | null>(null); // null until we know the screen size
   const [still, setStill] = useState(false);
+  const [showing, setShowing] = useState<boolean[]>([]); // which clips are really playing
+  const [onScreen, setOnScreen] = useState(true);
   const vids = useRef<(HTMLVideoElement | null)[]>([]);
+  const root = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    setSmall(window.innerWidth < 768);
+    setSize(pickSize());
     const rm = prefersReducedMotion();
     setStill(rm);
     if (rm) setPlaying(false);
+    // Turning the phone, or resizing the window, swaps to the right clips
+    const onResize = () => setSize((cur) => (pickSize() === cur ? cur : pickSize()));
+    window.addEventListener("resize", onResize);
+    // Stop the film while it is scrolled out of sight, to save battery and data
+    const io = new IntersectionObserver(([e]) => setOnScreen(e.isIntersecting), { threshold: 0.05 });
+    if (root.current) io.observe(root.current);
+    return () => {
+      window.removeEventListener("resize", onResize);
+      io.disconnect();
+    };
   }, []);
+
+  // A new set of clips starts hidden again
+  useEffect(() => setShowing([]), [size]);
 
   // Advance every few seconds while playing
   useEffect(() => {
-    if (!playing || slides.length < 2) return;
+    if (!playing || !onScreen || slides.length < 2) return;
     const t = window.setTimeout(() => setActive((a) => (a + 1) % slides.length), SLIDE_MS);
     return () => window.clearTimeout(t);
-  }, [active, playing, slides.length]);
+  }, [active, playing, onScreen, slides.length]);
 
   // Only the visible clip plays
   useEffect(() => {
     vids.current.forEach((v, i) => {
       if (!v) return;
-      if (i === active && playing && !still) {
-        v.currentTime = 0;
+      if (i === active && playing && onScreen && !still) {
+        if (v.ended || v.currentTime > 0.5) v.currentTime = 0;
+        prepare(v);
+        // If the phone refuses, the still photo simply stays in place
         v.play().catch(() => {});
       } else {
         v.pause();
       }
     });
-  }, [active, playing, still, small]);
+  }, [active, playing, onScreen, still, size]);
+
+  const markShowing = (i: number, on: boolean) =>
+    setShowing((cur) => {
+      if (!!cur[i] === on) return cur;
+      const next = [...cur];
+      next[i] = on;
+      return next;
+    });
 
   return (
-    <section aria-roledescription="carousel" aria-label="Fairdrive" className="relative isolate h-[100svh] min-h-[620px] overflow-hidden bg-[#2b2724] text-white">
+    <section ref={root} aria-roledescription="carousel" aria-label="Fairdrive" className="relative isolate h-[100svh] min-h-[620px] overflow-hidden bg-[#2b2724] text-white">
       {slides.map((s, i) => (
         <div
           key={s.video}
@@ -67,26 +117,34 @@ export function HeroFilm({ slides, children }: { slides: FilmSlide[]; children?:
               transition: i === active && !still ? `transform ${SLIDE_MS + 1800}ms linear` : "none",
             }}
           >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={s.poster} alt="" className="absolute inset-0 h-full w-full object-cover" fetchPriority={i === 0 ? "high" : "low"} />
-          {small !== null && !still && (
+          <picture>
+            <source media={PORTRAIT_QUERY} srcSet={s.posterPortrait} />
+            <img src={s.poster} alt="" className="absolute inset-0 h-full w-full object-cover" fetchPriority={i === 0 ? "high" : "low"} />
+          </picture>
+          {size !== null && !still && (
             <video
+              key={size}
               ref={(el) => {
+                prepare(el);
                 vids.current[i] = el;
               }}
-              className="absolute inset-0 h-full w-full object-cover"
-              src={small ? s.videoSmall : s.video}
-              poster={s.poster}
+              className={`hero-video absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${showing[i] ? "opacity-100" : "opacity-0"}`}
+              src={size === "portrait" ? s.videoPortrait : size === "small" ? s.videoSmall : s.video}
               muted
               loop
               playsInline
-              preload={i === active || i === (active + 1) % slides.length ? "auto" : "none"}
+              disablePictureInPicture
+              disableRemotePlayback
+              preload={i === active ? "auto" : i === (active + 1) % slides.length ? "metadata" : "none"}
+              onPlaying={() => markShowing(i, true)}
+              onError={() => markShowing(i, false)}
             />
           )}
           </div>
         </div>
       ))}
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(0,0,0,0.38)_0%,rgba(0,0,0,0)_22%,rgba(0,0,0,0)_45%,rgba(0,0,0,0.62)_100%)]" />
+      <div aria-hidden="true" className="absolute inset-x-0 bottom-0 -z-10 h-2/3 bg-[linear-gradient(180deg,rgba(0,0,0,0)_0%,rgba(0,0,0,0.35)_60%)] sm:hidden" />
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(0,0,0,0.38)_0%,rgba(0,0,0,0)_55%)]" />
 
       <div className="relative mx-auto flex h-full max-w-[1600px] items-end px-5 pb-16 sm:px-10 sm:pb-20 lg:px-16">

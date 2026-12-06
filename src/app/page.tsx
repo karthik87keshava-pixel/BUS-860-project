@@ -44,6 +44,8 @@ export default async function Home() {
     {
       video: "/video/film-1.mp4",
       videoSmall: "/video/film-1-sm.mp4",
+      videoPortrait: "/video/film-1-portrait.mp4",
+      posterPortrait: "/video/film-1-portrait.jpg",
       poster: "/video/film-1.jpg",
       eyebrow: "The Alberta car cost calculator",
       title: "The fair cost of every kilometre",
@@ -53,6 +55,8 @@ export default async function Home() {
     {
       video: "/video/film-2.mp4",
       videoSmall: "/video/film-2-sm.mp4",
+      videoPortrait: "/video/film-2-portrait.mp4",
+      posterPortrait: "/video/film-2-portrait.jpg",
       poster: "/video/film-2.jpg",
       eyebrow: "Made for Alberta",
       title: "Every season, accounted for",
@@ -62,6 +66,8 @@ export default async function Home() {
     {
       video: "/video/film-3.mp4",
       videoSmall: "/video/film-3-sm.mp4",
+      videoPortrait: "/video/film-3-portrait.mp4",
+      posterPortrait: "/video/film-3-portrait.jpg",
       poster: "/video/film-3.jpg",
       eyebrow: "Up to four cars, side by side",
       title: "Choose with confidence",
@@ -71,6 +77,8 @@ export default async function Home() {
     {
       video: "/video/film-4.mp4",
       videoSmall: "/video/film-4-sm.mp4",
+      videoPortrait: "/video/film-4-portrait.mp4",
+      posterPortrait: "/video/film-4-portrait.jpg",
       poster: "/video/film-4.jpg",
       eyebrow: "Loan, lease or cash",
       title: "Every way to pay, compared",
