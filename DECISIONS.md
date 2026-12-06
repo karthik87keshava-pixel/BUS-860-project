@@ -127,3 +127,10 @@ Every assumption, data source and design choice, with the date. Sources for each
 - 2026-11-09: Supabase project created (Canada Central). Checked from here: table exists, row-level security refuses saving when signed out, email sign-in on. Price index loaded.
 - Waiting on network access: Wikimedia pre-fetch (works from Vercel).
 - Done 2026-11-09 from the December list: accessibility audit (0 issues), print polish, 141 verified prices, year-matched photos. Remaining: Safari / real iPhone check by the team.
+
+## 2026-12-06: Hero film on phones (round 6)
+
+- Upright phones now get portrait clips (720x1280), cropped from the original 4K footage around each subject, so the car in slide 4 stays in view.
+- The player now sets the muted attribute iPhones look for before autoplay. If a phone still blocks autoplay (e.g. Low Power Mode), the still photos show instead of a black frame.
+- Touch tablets get the smaller clips. The film pauses when it is scrolled out of sight.
+- No calculations, sources or defaults changed.
