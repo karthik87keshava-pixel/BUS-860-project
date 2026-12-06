@@ -230,6 +230,22 @@ input[type="range"] {
   .grain::after {
     display: none;
   }
+  /* Chart text and badge are drawn in light colours for the dark page; make them dark on paper */
+  .recharts-text,
+  .recharts-cartesian-axis-tick-value,
+  .chart-ink {
+    fill: #111111 !important;
+  }
+  .recharts-legend-item-text {
+    color: #111111 !important;
+  }
+  .chart-badge {
+    fill: #ffffff !important;
+  }
+  .reveal {
+    opacity: 1 !important;
+    transform: none !important;
+  }
   .no-print {
     display: none !important;
   }

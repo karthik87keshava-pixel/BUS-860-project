@@ -91,7 +91,7 @@ export default function HowWeCalculate() {
       <p className="label text-accent">Our method</p>
       <h1 className="mt-5 font-display text-6xl font-light leading-none sm:text-7xl">How we calculate</h1>
       <hr className="gold-rule mt-10 w-32" />
-      <p className="mt-10 font-display text-2xl font-light italic leading-snug text-[#ddd7cc]">
+      <p className="mt-10 font-display text-2xl font-light italic leading-snug text-fg">
         Fairdrive estimates the full cost of getting and running a car in Alberta over the period you choose. This page lists every
         formula, every default and every source, with the date we checked it. All defaults can be changed on the compare page.
       </p>

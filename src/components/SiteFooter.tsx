@@ -7,7 +7,7 @@ import { useUnits } from "@/lib/units";
 export function SiteFooter() {
   const { units, setUnits } = useUnits();
   return (
-    <footer className="relative mt-24 border-t border-line bg-[linear-gradient(180deg,#0b0b0e,#050507)] text-sm text-muted">
+    <footer className="relative mt-24 border-t border-line bg-[linear-gradient(180deg,#0b0b0e,#050507)] text-sm text-muted print:mt-6 print:bg-none">
       <div className="mx-auto max-w-[1600px] px-5 sm:px-10">
         <div className="no-print flex flex-col items-center gap-4 border-b border-line py-16 text-center">
           <Emblem className="h-10 w-10 text-accent" />

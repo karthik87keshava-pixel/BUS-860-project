@@ -68,7 +68,7 @@ export function Questionnaire({
     >
       {open && (
         <div aria-hidden="true" className="pointer-events-none fixed inset-0">
-          <NightDrive density="lite" className="scale-110 opacity-60 blur-[6px]" />
+          <NightDrive density="lite" still className="opacity-60 blur-[6px]" />
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_40%,rgba(7,7,10,0.55),rgba(7,7,10,0.95)_70%)]" />
         </div>
       )}

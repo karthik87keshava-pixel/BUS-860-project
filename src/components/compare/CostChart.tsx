@@ -90,7 +90,7 @@ export function CostChart({ names, labels, cumulative }: { names: string[]; labe
                   dataKey={n}
                   content={(p: { x?: number | string; y?: number | string; index?: number }) =>
                     p.index === data.length - 1 ? (
-                      <text x={Number(p.x) + 8} y={Number(p.y) + dy[i] + 4} fontSize={narrow ? 11 : 12} fontWeight={600} fill="#f3efe7">
+                      <text x={Number(p.x) + 8} y={Number(p.y) + dy[i] + 4} fontSize={narrow ? 11 : 12} fontWeight={600} fill="#f3efe7" className="chart-ink">
                         {labels[i]}
                       </text>
                     ) : null
@@ -118,8 +118,8 @@ export function CostChart({ names, labels, cumulative }: { names: string[]; labe
                   const y = (vb.y ?? 0) + h / 2;
                   return (
                     <g>
-                      <rect x={x} y={y - 11} width={w} height={22} rx={2} fill="#111114" stroke="#c9a96e" />
-                      <text x={x + w / 2} y={y + 4} textAnchor="middle" fontSize={narrow ? 11 : 12} fontWeight={600} fill="#e2c78f">
+                      <rect x={x} y={y - 11} width={w} height={22} rx={2} fill="#111114" stroke="#c9a96e" className="chart-badge" />
+                      <text x={x + w / 2} y={y + 4} textAnchor="middle" fontSize={narrow ? 11 : 12} fontWeight={600} fill="#e2c78f" className="chart-ink">
                         {money(hi - lo)}
                       </text>
                     </g>
