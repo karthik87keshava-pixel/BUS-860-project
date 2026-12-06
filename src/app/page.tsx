@@ -27,7 +27,7 @@ const COSTS = [
 // Photos and film: Pexels (free licence, no credit required).
 const IMG = {
   lake: "/img/p-2662116.jpg",
-  cabin: "/img/p-30054873.jpg",
+  cabin: "/img/p-29293845.jpg",
   charger: "/img/p-34800678.jpg",
   snow: "/img/p-6829926.jpg",
   valley: "/img/p-28663756.jpg",
@@ -140,7 +140,7 @@ export default async function Home() {
             <figure>
               <div className="overflow-hidden">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={IMG.cabin} alt="The leather cabin and steering wheel of a car, in warm light" className="ken aspect-[4/5] w-full object-cover" loading="lazy" />
+                <img src={IMG.cabin} alt="A brown leather car seat with cream stitching, in warm sunlight" className="ken aspect-[4/5] w-full object-cover" loading="lazy" />
               </div>
               <figcaption className="mt-3 text-xs text-muted">Six costs go into every answer, from the price to what the car is worth when you sell it.</figcaption>
             </figure>
