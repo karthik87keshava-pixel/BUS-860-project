@@ -32,6 +32,7 @@ export async function exampleCards() {
       photo: photos[i],
       netCost: results[i].netCost,
       perMonth: results[i].perMonth,
+      perKm: results[i].perKm,
       isLowest: lowest?.index === i,
     })),
   };

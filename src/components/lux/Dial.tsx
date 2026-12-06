@@ -5,6 +5,8 @@ import { useId, useRef } from "react";
 import { needleAngle } from "@/lib/lux/dial";
 import { useInView } from "./useInView";
 
+const r2 = (n: number) => Math.round(n * 100) / 100;
+
 export function Dial({
   value,
   max,
@@ -52,10 +54,10 @@ export function Dial({
         {ticks.map((t) => (
           <line
             key={t.i}
-            x1={C + Math.sin(t.a) * t.r1}
-            y1={C - Math.cos(t.a) * t.r1}
-            x2={C + Math.sin(t.a) * R}
-            y2={C - Math.cos(t.a) * R}
+            x1={r2(C + Math.sin(t.a) * t.r1)}
+            y1={r2(C - Math.cos(t.a) * t.r1)}
+            x2={r2(C + Math.sin(t.a) * R)}
+            y2={r2(C - Math.cos(t.a) * R)}
             stroke={t.major ? gold : "rgba(243,239,231,0.55)"}
             strokeWidth={t.major ? 1.6 : t.mid ? 0.9 : 0.45}
           />
@@ -63,7 +65,7 @@ export function Dial({
         {[0, 0.25, 0.5, 0.75, 1].map((f) => {
           const a = ((-135 + f * 270) * Math.PI) / 180;
           return (
-            <text key={f} x={C + Math.sin(a) * (R - 26)} y={C - Math.cos(a) * (R - 26) + 3} textAnchor="middle" fill="#a8a399" fontSize="8" fontFamily="var(--font-label)">
+            <text key={f} x={r2(C + Math.sin(a) * (R - 26))} y={r2(C - Math.cos(a) * (R - 26) + 3)} textAnchor="middle" fill="#a8a399" fontSize="8" fontFamily="var(--font-label)">
               {(max * f).toFixed(2).replace(/^0/, "")}
             </text>
           );
@@ -81,7 +83,7 @@ export function Dial({
             transition: "transform 2.2s cubic-bezier(0.2, 0.9, 0.2, 1)",
           }}
         >
-          <line x1={C} y1={C + 10} x2={C} y2={C - R + 18} stroke={gold} strokeWidth="1.4" strokeLinecap="round" />
+          <line x1={r2(C)} y1={r2(C + 10)} x2={r2(C)} y2={r2(C - R + 18)} stroke={gold} strokeWidth="1.4" strokeLinecap="round" />
           <circle cx={C} cy={C - R + 30} r="2" fill="none" stroke={gold} strokeWidth="0.8" />
         </g>
         <circle cx={C} cy={C} r="4" fill={gold} />
