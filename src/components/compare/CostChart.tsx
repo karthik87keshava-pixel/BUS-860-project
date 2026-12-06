@@ -59,11 +59,11 @@ export function CostChart({ names, labels, cumulative }: { names: string[]; labe
   const lastYear = `Year ${years}`;
 
   return (
-    <section aria-labelledby="chart-title" className="mx-auto max-w-7xl px-4 pt-12 sm:px-6">
+    <section aria-labelledby="chart-title" className="mx-auto max-w-7xl px-4 pt-20 font-label sm:px-6">
       <h2 id="chart-title" className="title text-2xl sm:text-3xl">
         Cumulative cost by year
       </h2>
-      <p className="mt-1 text-sm text-muted">
+      <p className="prose-serif mt-3 max-w-3xl text-sm text-muted">
         What each option would have cost you if you stopped at the end of that year: everything paid so far, plus any loan balance, minus
         what the car would sell for.
       </p>

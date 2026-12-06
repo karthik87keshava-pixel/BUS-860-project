@@ -58,8 +58,15 @@ export function HeroFilm({ slides, children }: { slides: FilmSlide[]; children?:
         <div
           key={s.video}
           aria-hidden={i !== active}
-          className={`absolute inset-0 -z-10 transition-opacity duration-[1600ms] ease-out ${i === active ? "opacity-100" : "opacity-0"}`}
+          className={`absolute inset-0 -z-10 transition-opacity duration-[1800ms] ease-out ${i === active ? "opacity-100" : "opacity-0"}`}
         >
+          <div
+            className="absolute inset-0"
+            style={{
+              transform: i === active && !still ? "scale(1)" : "scale(1.08)",
+              transition: i === active && !still ? `transform ${SLIDE_MS + 1800}ms linear` : "none",
+            }}
+          >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={s.poster} alt="" className="absolute inset-0 h-full w-full object-cover" fetchPriority={i === 0 ? "high" : "low"} />
           {small !== null && !still && (
@@ -76,9 +83,11 @@ export function HeroFilm({ slides, children }: { slides: FilmSlide[]; children?:
               preload={i === active || i === (active + 1) % slides.length ? "auto" : "none"}
             />
           )}
+          </div>
         </div>
       ))}
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(0,0,0,0.38)_0%,rgba(0,0,0,0)_22%,rgba(0,0,0,0)_45%,rgba(0,0,0,0.62)_100%)]" />
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(0,0,0,0.38)_0%,rgba(0,0,0,0)_55%)]" />
 
       <div className="relative mx-auto flex h-full max-w-[1600px] items-end px-5 pb-16 sm:px-10 sm:pb-20 lg:px-16">
         <div className="relative w-full max-w-2xl">
@@ -115,7 +124,17 @@ export function HeroFilm({ slides, children }: { slides: FilmSlide[]; children?:
             aria-current={i === active}
             className="group flex h-7 w-7 items-center justify-center"
           >
-            <span className={`block rounded-full bg-white transition-all duration-500 ${i === active ? "h-6 w-[3px]" : "h-[5px] w-[5px] opacity-60 group-hover:opacity-100"}`} />
+            {i === active ? (
+              <span className="relative block h-7 w-[2px] overflow-hidden rounded-full bg-white/35">
+                <span
+                  key={`${active}-${playing}`}
+                  className="absolute inset-x-0 top-0 block bg-white"
+                  style={{ height: playing ? undefined : "100%", animation: playing ? `film-progress ${SLIDE_MS}ms linear forwards` : undefined }}
+                />
+              </span>
+            ) : (
+              <span className="block h-[5px] w-[5px] rounded-full bg-white opacity-60 transition group-hover:opacity-100" />
+            )}
           </button>
         ))}
       </div>

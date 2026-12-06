@@ -11,8 +11,6 @@ import { supabase, isSupabaseConfigured, useSession } from "@/lib/supabase";
 import type { Photo, Vehicle } from "@/lib/vehicle-types";
 import { AddVehicle } from "./AddVehicle";
 import { CompareGrid, type Col } from "./CompareGrid";
-import { Dial } from "@/components/lux/Dial";
-import { dialMax } from "@/lib/lux/dial";
 import { Toggle } from "./controls";
 import { CostChart } from "./CostChart";
 import { MoneyChart } from "./MoneyChart";
@@ -344,25 +342,6 @@ export function CompareTool() {
         </div>
       )}
 
-      {/* A watch-style dial per car: cost per kilometre, on one shared scale */}
-      {cols.length > 0 && (
-        <div className="no-print mx-auto max-w-7xl px-4 pb-6 pt-4 sm:px-6">
-          <div className={`grid gap-6 ${cols.length > 2 ? "grid-cols-2 lg:grid-cols-4" : "grid-cols-2 sm:max-w-2xl"}`}>
-            {cols.map((c, i) => (
-              <Dial
-                key={i}
-                value={c.result.perKm}
-                max={dialMax(cols.map((x) => x.result.perKm))}
-                label="Cost per km"
-                valueText={`$${c.result.perKm.toFixed(2)}`}
-                sub={`${c.v.year} ${short[i]}`}
-                highlight={lowest?.index === i}
-                className="mx-auto w-full max-w-[220px]"
-              />
-            ))}
-          </div>
-        </div>
-      )}
 
       {/* Your driving, in one line: the questionnaire's answers (or the Alberta averages) */}
       <div className="no-print mx-auto max-w-7xl px-4 pb-8 sm:px-6">

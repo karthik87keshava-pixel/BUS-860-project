@@ -68,7 +68,7 @@ export function Questionnaire({
       {open && (
         <div aria-hidden="true" className="pointer-events-none fixed inset-y-0 left-0 hidden w-[42%] lg:block">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/video/hero-2.jpg" alt="" className="h-full w-full object-cover" />
+          <img src="/video/film-1.jpg" alt="" className="h-full w-full object-cover" />
         </div>
       )}
       <div className="relative mx-auto flex min-h-full w-full max-w-2xl flex-col justify-center px-5 py-10 sm:px-8 lg:ml-[calc(42%+4rem)] lg:mr-16">

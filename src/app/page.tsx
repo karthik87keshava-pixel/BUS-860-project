@@ -42,31 +42,40 @@ export default async function Home() {
 
   const slides: FilmSlide[] = [
     {
-      video: "/video/hero-1.mp4",
-      videoSmall: "/video/hero-1-sm.mp4",
-      poster: "/video/hero-1.jpg",
+      video: "/video/film-1.mp4",
+      videoSmall: "/video/film-1-sm.mp4",
+      poster: "/video/film-1.jpg",
       eyebrow: "The Alberta car cost calculator",
       title: "The fair cost of every kilometre",
       text: "Price, payments, fuel, insurance, upkeep and resale, added up honestly for the years you'll own it.",
       cta: { href: "/compare", label: "Start a comparison" },
     },
     {
-      video: "/video/hero-2.mp4",
-      videoSmall: "/video/hero-2-sm.mp4",
-      poster: "/video/hero-2.jpg",
+      video: "/video/film-2.mp4",
+      videoSmall: "/video/film-2-sm.mp4",
+      poster: "/video/film-2.jpg",
       eyebrow: "Made for Alberta",
-      title: "Built for six months of winter",
-      text: "Cold weather, winter tires, no PST and the yearly EV tax. Fairdrive starts with Alberta numbers.",
+      title: "Every season, accounted for",
+      text: "Winter tires, cold-weather fuel use, no PST and the yearly EV tax. Fairdrive starts with Alberta numbers.",
       cta: { href: "/how-we-calculate", label: "Discover our method" },
     },
     {
-      video: "/video/hero-3.mp4",
-      videoSmall: "/video/hero-3-sm.mp4",
-      poster: "/video/hero-3.jpg",
+      video: "/video/film-3.mp4",
+      videoSmall: "/video/film-3-sm.mp4",
+      poster: "/video/film-3.jpg",
       eyebrow: "Up to four cars, side by side",
-      title: "Two cars. One honest answer.",
+      title: "Choose with confidence",
       text: cheaper && gap >= 1 ? `In our example, the ${cheaper.short} saves ${money(gap)} over ${example.years} years.` : "See what each car really costs you, per month and per kilometre.",
       cta: { href, label: "See the example" },
+    },
+    {
+      video: "/video/film-4.mp4",
+      videoSmall: "/video/film-4-sm.mp4",
+      poster: "/video/film-4.jpg",
+      eyebrow: "Loan, lease or cash",
+      title: "Every way to pay, compared",
+      text: "See what each option really costs you per month and per kilometre, once the car is sold at the end.",
+      cta: { href: "/compare", label: "Start a comparison" },
     },
   ];
 
@@ -178,12 +187,12 @@ export default async function Home() {
         </dl>
       </section>
 
-      {/* VI. Six costs */}
+      {/* VI. The complete cost of ownership */}
       <section className="bg-white px-5 py-28 sm:px-10 sm:py-36">
         <div className="mx-auto max-w-[1280px]">
           <Reveal className="mx-auto max-w-2xl text-center">
             <p className="eyebrow text-muted">What we add up</p>
-            <h2 className="title mt-4 text-3xl sm:text-[2.6rem]">Six costs, one honest number</h2>
+            <h2 className="title mt-4 text-3xl sm:text-[2.6rem]">The complete cost of ownership</h2>
           </Reveal>
           <ol className="mt-16 grid gap-x-16 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
             {COSTS.map((c, i) => (

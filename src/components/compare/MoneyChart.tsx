@@ -24,25 +24,25 @@ export function MoneyChart({ cars, years }: { cars: MoneyParts[]; years: number 
   if (!cars.length) return null;
   const scale = Math.max(...cars.map((c) => c.parts.reduce((a, p) => a + Math.max(0, p), 0)), 1);
   return (
-    <section aria-labelledby="money-title" className="mx-auto max-w-7xl px-4 pt-12 sm:px-6">
+    <section aria-labelledby="money-title" className="mx-auto max-w-7xl px-4 pt-16 font-label sm:px-6">
       <h2 id="money-title" className="title text-2xl sm:text-3xl">
         Where the money goes
       </h2>
-      <p className="mt-1 text-sm text-muted">Each car&rsquo;s real cost over {years} year{years > 1 ? "s" : ""}, split into its parts. Longer bars cost more. &ldquo;The car itself&rdquo; is what you pay for it, less what it sells for.</p>
-      <div className="mt-6 space-y-5">
+      <p className="prose-serif mt-3 max-w-3xl text-sm text-muted">Each car&rsquo;s real cost over {years} year{years > 1 ? "s" : ""}, split into its parts. Longer bars cost more. &ldquo;The car itself&rdquo; is what you pay for it, less what it sells for.</p>
+      <div className="mt-10 space-y-7">
         {cars.map((c) => (
           <div key={c.name}>
             <div className="flex items-baseline justify-between gap-3 text-sm">
-              <span className="font-semibold">{c.name}</span>
-              <span className="font-semibold tabular-nums">{money(c.total)}</span>
+              <span className="title text-sm">{c.name}</span>
+              <span className="text-lg font-light tabular-nums">{money(c.total)}</span>
             </div>
-            <div className="mt-1.5 flex h-6 gap-0.5" role="img" aria-label={`${c.name}: ${PARTS.map((p, i) => `${p.label} ${money(c.parts[i])}`).join(", ")}`}>
+            <div className="mt-2 flex h-3 gap-[2px]" role="img" aria-label={`${c.name}: ${PARTS.map((p, i) => `${p.label} ${money(c.parts[i])}`).join(", ")}`}>
               {c.parts.map((v, i) =>
                 v > 0 ? (
                   <span
                     key={PARTS[i].label}
                     title={`${PARTS[i].label}: ${money(v)}`}
-                    className="h-full first:rounded-l last:rounded-r"
+                    className="h-full"
                     style={{ width: `${(v / scale) * 100}%`, backgroundColor: PARTS[i].color }}
                   />
                 ) : null,
@@ -52,33 +52,33 @@ export function MoneyChart({ cars, years }: { cars: MoneyParts[]; years: number 
           </div>
         ))}
       </div>
-      <div className="mt-6 overflow-x-auto">
+      <div className="mt-12 overflow-x-auto">
         <table className={`w-full border-collapse text-sm ${cars.length > 2 ? "min-w-[36rem]" : ""}`}>
           <thead>
-            <tr className="border-b border-line text-left text-xs text-muted">
-              <th scope="col" className="py-2 pr-4 font-medium">Part of the cost</th>
+            <tr className="eyebrow border-b border-line-strong text-left text-muted">
+              <th scope="col" className="py-3 pr-4 font-normal">Part of the cost</th>
               {cars.map((c) => (
-                <th key={c.name} scope="col" className="py-2 pl-2 text-right font-medium sm:pl-4">{c.name}</th>
+                <th key={c.name} scope="col" className="py-3 pl-2 text-right font-normal sm:pl-4">{c.name}</th>
               ))}
             </tr>
           </thead>
           <tbody>
             {PARTS.map((p, i) => (
               <tr key={p.label} className="border-b border-line">
-                <th scope="row" className="py-2 pr-2 text-left font-normal sm:pr-4">
-                  <span aria-hidden className="mr-2 inline-block h-3 w-3 rounded-sm align-middle" style={{ backgroundColor: p.color }} />
+                <th scope="row" className="prose-serif py-4 pr-2 text-left text-[15px] font-normal sm:pr-4">
+                  <span aria-hidden className="mr-3 inline-block h-2.5 w-2.5 rounded-full align-middle" style={{ backgroundColor: p.color }} />
                   {p.label}
                   {p.hint && <span className="hidden text-muted sm:inline"> ({p.hint})</span>}
                 </th>
                 {cars.map((c) => (
-                  <td key={c.name} className="py-2 pl-4 text-right tabular-nums">{c.parts[i] > 0 ? money(c.parts[i]) : "—"}</td>
+                  <td key={c.name} className="py-4 pl-4 text-right tabular-nums">{c.parts[i] > 0 ? money(c.parts[i]) : "—"}</td>
                 ))}
               </tr>
             ))}
-            <tr className="font-semibold">
-              <th scope="row" className="py-2 pr-4 text-left">Real cost</th>
+            <tr className="border-t border-line-strong">
+              <th scope="row" className="eyebrow py-5 pr-4 text-left font-normal">Real cost</th>
               {cars.map((c) => (
-                <td key={c.name} className="py-2 pl-4 text-right tabular-nums">{money(c.total)}</td>
+                <td key={c.name} className="py-5 pl-4 text-right text-lg font-light tabular-nums">{money(c.total)}</td>
               ))}
             </tr>
           </tbody>

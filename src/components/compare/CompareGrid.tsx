@@ -149,10 +149,10 @@ export function CompareGrid({
   };
 
   return (
-    <div className="print-full">
+    <div className="print-full font-label">
       <div ref={sentinelRef} aria-hidden />
       {/* Sticky column headers */}
-      <div className="sticky top-0 z-30 border-b border-line bg-panel shadow-[0_1px_0_rgba(34,31,28,0.08)] print:static">
+      <div className="sticky top-0 z-30 border-b border-line bg-white print:static">
         {/* Phones and tablets: buttons to move between columns (swiping works too) */}
         {cols.length > 0 && (
           <div className={`no-print mx-auto max-w-7xl items-center justify-between px-4 pt-2 text-xs text-muted sm:px-6 lg:hidden ${fit ? "hidden sm:flex" : "flex"}`}>
@@ -178,7 +178,7 @@ export function CompareGrid({
         )}
         <div ref={headRef} className="no-scrollbar mx-auto max-w-7xl overflow-x-auto px-4 sm:px-6 print:overflow-visible">
           <div className={`${wide} ${gridClass}`} style={gridStyle}>
-            <div className="hidden items-end pb-4 text-sm text-muted lg:flex">
+            <div className="eyebrow hidden items-end pb-6 text-muted lg:flex">
               {cols.length ? `${years}-year cost, Alberta` : "Add up to four vehicles to compare."}
             </div>
             {cols.map((c, i) => (
@@ -189,16 +189,16 @@ export function CompareGrid({
                 <button
                   type="button"
                   onClick={onAdd}
-                  className={`no-print flex h-full w-full items-center justify-center rounded-xl border-2 border-dashed border-line text-muted hover:border-fg hover:text-fg ${compact ? "min-h-0 gap-2 py-2" : "min-h-40 flex-col"}`}
+                  className={`no-print group flex h-full w-full items-center justify-center border border-line bg-soft text-muted transition hover:border-fg hover:text-fg ${compact ? "min-h-0 gap-3 py-2" : "min-h-40 flex-col"}`}
                 >
-                  <span className="text-4xl font-light leading-none">+</span>
-                  <span className="mt-2 font-medium">Add vehicle</span>
+                  <span className="flex h-11 w-11 items-center justify-center rounded-full border border-line-strong text-2xl font-light leading-none transition group-hover:border-fg">+</span>
+                  <span className={`eyebrow ${compact ? "" : "mt-4"}`}>Add a vehicle</span>
                 </button>
               </div>
             )}
           </div>
           {cols.length === 2 && !compact && (
-            <button type="button" onClick={onAdd} className="no-print mb-3 w-full rounded-xl border-2 border-dashed border-line py-2 text-sm font-medium text-muted hover:border-fg hover:text-fg sm:hidden">
+            <button type="button" onClick={onAdd} className="eyebrow no-print mb-3 w-full border border-line bg-soft py-3 text-muted hover:border-fg hover:text-fg sm:hidden">
               + Add another vehicle
             </button>
           )}
@@ -212,21 +212,21 @@ export function CompareGrid({
           // As wide as all the columns, so row lines run the full width when scrolled sideways
           <div className={wide}>
             {/* Summary block, always open */}
-            <div className="no-print sticky left-0 flex w-[calc(100vw-2rem)] items-center gap-3 pt-3 text-xs sm:w-auto">
-              <span className="text-muted">Show the cost</span>
+            <div className="no-print sticky left-0 flex w-[calc(100vw-2rem)] items-center gap-4 pt-6 text-xs sm:w-auto">
+              <span className="eyebrow text-muted">Show the cost</span>
               <div className="inline-flex rounded-full border border-line p-0.5" role="group" aria-label="Show the cost for the whole period or per month">
                 {[false, true].map((m) => (
-                  <button key={String(m)} type="button" aria-pressed={monthly === m} onClick={() => setMonthly(m)} className={`rounded-full px-3 py-1 ${monthly === m ? "bg-accent text-on-accent" : "text-muted hover:text-fg"}`}>
+                  <button key={String(m)} type="button" aria-pressed={monthly === m} onClick={() => setMonthly(m)} className={`rounded-full px-4 py-1.5 tracking-wide ${monthly === m ? "bg-fg text-white" : "text-muted hover:text-fg"}`}>
                     {m ? "Per month" : `Over ${years} year${years > 1 ? "s" : ""}`}
                   </button>
                 ))}
               </div>
             </div>
             <SummaryRows cols={cols} gridClass={gridClass} gridStyle={gridStyle} units={units} years={years} lowest={lowest} monthly={monthly} addCell={addCell} />
-            {controls && <div className="no-print sticky left-0 flex w-[calc(100vw-2rem)] flex-wrap items-center gap-x-8 gap-y-3 border-t border-fg py-3 sm:w-auto">{controls}</div>}
-            <div className="no-print sticky left-0 flex w-[calc(100vw-2rem)] items-center justify-between border-t border-line py-3 sm:w-auto">
+            {controls && <div className="no-print sticky left-0 flex w-[calc(100vw-2rem)] flex-wrap items-center gap-x-8 gap-y-3 border-t border-line-strong py-5 sm:w-auto">{controls}</div>}
+            <div className="no-print sticky left-0 flex w-[calc(100vw-2rem)] items-center justify-between border-t border-line py-4 sm:w-auto">
               <p className="text-xs text-muted">
-                <span className="mr-1 inline-block rounded-md border border-line-strong bg-soft px-1.5 align-middle">$ 0</span> boxes are numbers you can change; plain
+                <span className="mr-1 inline-block rounded-sm border border-line-strong bg-white px-1.5 align-middle">$ 0</span> boxes are numbers you can change; plain
                 numbers are calculated.
               </p>
               <button
@@ -235,7 +235,7 @@ export function CompareGrid({
                   const allOpen = sections.every((sec) => open[sec.id]);
                   setOpen(Object.fromEntries(sections.map((sec) => [sec.id, !allOpen])));
                 }}
-                className="whitespace-nowrap text-sm font-medium text-accent underline-offset-2 hover:underline"
+                className="eyebrow whitespace-nowrap text-fg underline decoration-line-strong underline-offset-4 hover:decoration-fg"
               >
                 {sections.every((sec) => open[sec.id]) ? "Collapse all" : "Expand all"}
               </button>
@@ -244,18 +244,18 @@ export function CompareGrid({
               const rows = s.rows.filter(visible);
               const isOpen = Boolean(open[s.id]);
               return (
-                <section key={s.id} aria-labelledby={`sec-${s.id}`} className="border-t border-line first-of-type:border-fg">
+                <section key={s.id} aria-labelledby={`sec-${s.id}`} className="mt-2 border-t border-line-strong">
                   <h3 className="sticky left-0 w-[calc(100vw-2rem)] sm:w-auto">
                     <button
                       id={`sec-${s.id}`}
                       type="button"
                       aria-expanded={isOpen}
                       onClick={() => setOpen((o) => ({ ...o, [s.id]: !isOpen }))}
-                      className="flex w-full items-center justify-between py-4 text-left title text-xl hover:text-accent"
+                      className="flex w-full items-center justify-between py-6 text-left title text-lg hover:text-accent sm:text-xl"
                     >
                       <span>
                         {s.title}
-                        {!isOpen && rows.length > 0 && <span className="ml-2 text-xs font-normal text-muted">{rows.length} rows — show</span>}
+                        {!isOpen && rows.length > 0 && <span className="eyebrow ml-4 align-middle text-muted">{rows.length} lines · show</span>}
                       </span>
                       <Chevron open={isOpen} />
                     </button>
@@ -274,18 +274,18 @@ export function CompareGrid({
 
 function GridRow({ r, cols, gridClass, gridStyle, subtotal, addCell }: { r: Row; cols: Col[]; gridClass: string; gridStyle: React.CSSProperties; subtotal?: boolean; addCell: string }) {
   return (
-    <div className={subtotal ? "border-t border-line bg-soft font-semibold" : "border-t border-line"}>
-      <div className="sticky left-0 w-[calc(100vw-2rem)] pr-2 pt-3 text-xs font-medium text-muted sm:w-auto lg:hidden">
+    <div className={subtotal ? "border-t border-line-strong" : "border-t border-line"}>
+      <div className={`sticky left-0 w-[calc(100vw-2rem)] pr-2 pt-4 sm:w-auto lg:hidden ${subtotal ? "eyebrow text-fg" : "prose-serif text-xs italic text-muted"}`}>
         {r.label}
         {r.tip && <InfoTip>{r.tip}</InfoTip>}
       </div>
       <div className={gridClass} style={gridStyle}>
-        <div className="hidden py-3 pr-4 text-sm lg:block">
+        <div className={`hidden pr-4 lg:block ${subtotal ? "eyebrow py-5 text-fg" : "prose-serif py-4 text-[15px] text-fg"}`}>
           {r.label}
           {r.tip && <InfoTip>{r.tip}</InfoTip>}
         </div>
         {cols.map((c) => (
-          <div key={c.key} className={`min-w-0 snap-start px-2 py-3 text-sm sm:px-3 ${r.strong ? "font-semibold" : ""}`}>
+          <div key={c.key} className={`min-w-0 snap-start px-2 text-sm sm:px-3 ${subtotal ? "py-5 text-lg font-light" : "py-4"} ${r.strong && !subtotal ? "font-semibold" : ""}`}>
             {!r.applies || r.applies(c) ? r.cell(c) : <span className="font-normal text-muted">—</span>}
           </div>
         ))}
@@ -299,17 +299,17 @@ function ColumnHeader({ c, isLowest, basis, compact }: { c: Col; isLowest: boole
   const { v } = c;
   const name = displayName(v);
   return (
-    <div className={`relative min-w-0 snap-start px-2 sm:px-3 ${isLowest ? "rounded-t-xl bg-accent-soft" : ""} ${compact ? "py-2" : "pb-4 pt-4"}`}>
+    <div className={`relative min-w-0 snap-start px-2 sm:px-3 ${compact ? "py-2" : "pb-6 pt-6"}`}>
       <button
         type="button"
         onClick={c.remove}
         aria-label={`Remove ${name}`}
-        className="no-print absolute right-4 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-panel/90 text-xl leading-none text-muted shadow-sm hover:text-fg"
+        className="no-print absolute right-4 top-4 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-xl leading-none text-muted hover:text-fg"
       >
         ×
       </button>
       <div className={compact ? "hidden" : ""}>
-      <div className="aspect-[16/9] max-h-[28vh] w-full overflow-hidden rounded-lg bg-soft print:aspect-[3/1]">
+      <div className="aspect-[16/10] max-h-[30vh] w-full overflow-hidden bg-soft print:aspect-[3/1]">
         {v.photo ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={v.photo.url} alt={v.photo.match === "year" ? `${v.year} ${v.make} ${v.family} (may not show this exact trim or colour)` : `${v.make} ${v.family} (photo of the model, may not show this year or trim)`} className="h-full w-full object-cover" loading="lazy" />
@@ -336,10 +336,11 @@ function ColumnHeader({ c, isLowest, basis, compact }: { c: Col; isLowest: boole
         <p className="mt-1 text-[10px] leading-tight text-muted">No free photo found for this model.</p>
       )}
       </div>
-      <h2 className={`pr-9 font-label font-normal uppercase tracking-[0.04em] leading-snug ${compact ? "truncate text-base" : "mt-2 text-lg sm:text-xl"}`} title={name}>
+      {isLowest && !compact && <p className="eyebrow mt-4 text-accent" title={basis === "running" ? "Lowest running costs" : "Lowest net cost"}>Lowest cost</p>}
+      <h2 className={`title pr-9 ${compact ? "truncate text-base" : isLowest ? "mt-1 text-lg sm:text-xl" : "mt-4 text-lg sm:text-xl"}`} title={name}>
         {name}
       </h2>
-      <p className={`text-xs text-muted ${compact ? "hidden" : ""}`}>
+      <p className={`prose-serif mt-1 text-xs italic text-muted ${compact ? "hidden" : ""}`}>
         {specLine(v)}
       </p>
       {v.ratingSource === "EPA" && (
@@ -349,7 +350,7 @@ function ColumnHeader({ c, isLowest, basis, compact }: { c: Col; isLowest: boole
         </p>
       )}
       <p className={`text-[11px] ${compact ? "hidden" : ""} ${priceTag(c).verified ? "font-medium text-accent" : "text-muted"}`}>{priceTag(c).text}</p>
-      <div className={`flex flex-wrap items-center gap-2 ${compact ? "mt-1" : "mt-3"}`}>
+      <div className={`flex flex-wrap items-center gap-2 ${compact ? "mt-1" : "mt-4"}`}>
         <div className="inline-flex rounded-full border border-line p-0.5 text-xs" role="group" aria-label={`Payment option for ${name}`}>
           {(["loan", "lease", "cash"] as const).map((p) => (
             <button
@@ -381,8 +382,8 @@ function ColumnHeader({ c, isLowest, basis, compact }: { c: Col; isLowest: boole
             ))}
           </div>
         )}
-        {isLowest && (
-          <span className="label rounded-full border border-accent px-3 py-1 text-[0.62rem] text-accent" title={basis === "running" ? "Lowest running costs" : "Lowest net cost"}>
+        {isLowest && compact && (
+          <span className="eyebrow text-accent" title={basis === "running" ? "Lowest running costs" : "Lowest net cost"}>
             Lowest cost
           </span>
         )}
@@ -420,16 +421,16 @@ function SummaryRows({
       label: monthly ? "Your real cost per month" : `Your real cost over ${period}`,
       val: (c) => (
         <>
-          <span className="text-3xl font-extralight tracking-tight">{money(monthly ? c.result.perMonth : c.result.netCost)}</span>
+          <span className="text-3xl font-light tracking-tight sm:text-[2.6rem] sm:leading-none">{money(monthly ? c.result.perMonth : c.result.netCost)}</span>
           {c.result.priceExcluded ? (
             <span className="mt-1 block text-xs font-normal text-warn">Purchase price not included — compare running costs for like-for-like.</span>
           ) : c.result.resaleValue ? (
-            <span className="mt-1 block text-xs font-normal text-muted">after selling the car at the end</span>
+            <span className="prose-serif mt-2 block text-xs font-normal italic text-muted">after selling the car at the end</span>
           ) : (
             <span className="mt-1 block text-xs font-normal text-muted">No resale (lease)</span>
           )}
           {best === c && (
-            <ul className="mt-1 space-y-0.5 text-xs font-medium text-accent">
+            <ul className="mt-2 space-y-0.5 text-xs text-accent">
               {cols.map((o, j) =>
                 o === c ? null : (
                   <li key={o.key}>
@@ -448,14 +449,14 @@ function SummaryRows({
     { label: "Running costs only", val: (c) => money(c.result.runningCost) },
   ];
   return (
-    <div className="pb-4 pt-2">
-      {rows.map((r) => (
+    <div className="pb-6 pt-4">
+      {rows.map((r, ri) => (
         <div key={r.label} className="border-t border-line first:border-t-0">
-          <div className="sticky left-0 w-[calc(100vw-2rem)] pr-2 pt-3 text-xs font-medium text-muted sm:w-auto lg:hidden">{r.label}</div>
+          <div className="eyebrow sticky left-0 w-[calc(100vw-2rem)] pr-2 pt-4 text-muted sm:w-auto lg:hidden">{r.label}</div>
           <div className={gridClass} style={gridStyle}>
-            <div className="hidden py-3 pr-4 text-sm lg:block">{r.label}</div>
+            <div className={`eyebrow hidden pr-4 text-muted lg:block ${ri === 0 ? "py-7" : "py-4"}`}>{r.label}</div>
             {cols.map((c) => (
-              <div key={c.key} className={`min-w-0 snap-start px-2 py-3 text-sm sm:px-3 ${best === c ? "bg-accent-soft" : ""}`}>
+              <div key={c.key} className={`min-w-0 snap-start px-2 sm:px-3 ${ri === 0 ? "py-7" : "py-4 text-[15px]"} ${best === c && ri === 0 ? "border-t-2 border-accent" : ""}`}>
                 {r.val(c)}
               </div>
             ))}
@@ -464,7 +465,7 @@ function SummaryRows({
         </div>
       ))}
       {lowest && cols.length > 1 && (
-        <p className="sticky left-0 pt-2 text-xs text-muted">
+        <p className="prose-serif sticky left-0 pt-3 text-xs italic text-muted">
           “Lowest cost” compares {lowest.basis === "net" ? "your real cost: everything you pay, less what the car sells for at the end (net cost)" : "running costs only, because a cash column leaves out its purchase price"}.
         </p>
       )}
