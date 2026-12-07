@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   blended,
+  rebateReason,
   retention,
   type ColumnInputs,
   type ColumnResult,
@@ -16,6 +17,7 @@ import { displayName, shortNames, specLine } from "@/lib/names";
 import { MAX_COLUMNS } from "@/lib/state";
 import { KM_PER_MI, useUnits, type Units } from "@/lib/units";
 import type { Photo, Vehicle } from "@/lib/vehicle-types";
+import { currentTrim } from "@/lib/trim";
 import { BodyOutline } from "./BodyOutline";
 import { Chevron, InfoTip, NumberField } from "./controls";
 
@@ -25,6 +27,8 @@ export interface Col {
   inputs: ColumnInputs;
   result: ColumnResult;
   overrides: Overrides;
+  trim?: string; // official trim in use
+  setTrim: (name: string) => void;
   setOverride: <K extends keyof ColumnInputs>(k: K, val: ColumnInputs[K]) => void;
   resetOverride: (k: keyof ColumnInputs) => void;
   setPayment: (p: Payment) => void;
@@ -540,6 +544,7 @@ function buildSections(shared: SharedInputs, units: Units): Section[] {
           tip: "New: manufacturer's suggested retail price (MSRP) before freight, fees and GST. Used: estimated market price today. Every price is pre-filled; change it to the price you were quoted.",
           cell: (c) => (
             <div>
+              <TrimPicker c={c} />
               {moneyEdit("price")(c)}
               <PriceStatus c={c} />
             </div>
@@ -569,7 +574,20 @@ function buildSections(shared: SharedInputs, units: Units): Section[] {
           label: "Federal EV rebate (EVAP)",
           tip: "Up to $5,000 for electric and $2,500 for plug-in hybrids bought or leased new in 2026, if the final price is $50,000 or less (no cap for Canadian-made) and the car is made in Canada or a free-trade partner country. One per person. Leases under 48 months get less. Check eligibility for your exact car.",
           applies: plugIn,
-          cell: moneyEdit("rebate"),
+          cell: (c) => {
+            const why =
+              c.inputs.rebate > 0
+                ? null
+                : "rebate" in c.overrides
+                  ? "You set this to $0."
+                  : rebateReason(c.v, c.inputs.payment, c.inputs.condition, c.inputs.price + c.inputs.freightPdi + c.inputs.docFee + c.inputs.levies, c.inputs.leaseTermMonths, shared.currentYear);
+            return (
+              <div>
+                {moneyEdit("rebate")(c)}
+                {why && <p className="mt-1 max-w-[16rem] text-xs leading-snug text-muted">{why}</p>}
+              </div>
+            );
+          },
           text: txt("rebate"),
         },
         { id: "down", label: "Down payment", applies: is("loan", "lease"), cell: moneyEdit("downPayment"), text: txt("downPayment") },
@@ -672,6 +690,7 @@ function buildSections(shared: SharedInputs, units: Units): Section[] {
         {
           id: "charger",
           label: "Home charger (one-time)",
+          tip: "Electric cars: an installed Level 2 charger, about $2,000 (our estimate). Plug-in hybrids: $0, because a regular outlet refills their small battery overnight. Change it to match your plans.",
           applies: (c) => plugIn(c) && shared.homeCharging,
           cell: moneyEdit("homeChargerCost"),
           text: txt("homeChargerCost"),
@@ -777,6 +796,7 @@ function buildSections(shared: SharedInputs, units: Units): Section[] {
 function priceTag(c: Col): { text: string; verified: boolean } {
   if ("price" in c.overrides) return { text: "Your price", verified: false };
   if (c.inputs.condition === "used") return { text: "Estimated used price", verified: false };
+  if (c.v.msrpStatus === "official") return { text: `✓ Official price${c.trim ? ` · ${c.trim}` : ""}`, verified: true };
   return c.v.msrpStatus === "verified" ? { text: "✓ Verified price", verified: true } : { text: "Estimated price", verified: false };
 }
 
@@ -786,6 +806,30 @@ function Total({ total, first }: { total: number; first?: number }) {
       {money(total)}
       {first !== undefined && <span className="block text-xs text-muted">year 1: {money(first)}</span>}
     </span>
+  );
+}
+
+/** Trim menu for cars with official Canadian trims (new cars only: used prices come from the base price). */
+function TrimPicker({ c }: { c: Col }) {
+  const trims = c.v.trims;
+  if (!trims?.length || c.inputs.condition !== "new") return null;
+  if (trims.length === 1) return <span className="mb-1 block text-xs text-muted">Trim: {trims[0].name}</span>;
+  return (
+    <label className="mb-1 block text-xs text-muted">
+      Trim
+      <select
+        aria-label={`Trim for ${c.v.year} ${c.v.make} ${c.v.model}`}
+        value={c.trim}
+        onChange={(e) => c.setTrim(e.target.value)}
+        className="mt-0.5 block w-full max-w-[14rem] rounded-md border border-line-strong bg-soft px-2 py-1 text-sm text-fg"
+      >
+        {trims.map((t) => (
+          <option key={t.name} value={t.name}>
+            {t.name} · {money(t.msrp)}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }
 
@@ -799,6 +843,24 @@ function PriceStatus({ c }: { c: Col }) {
         <InfoTip>
           Original MSRP {money(v.msrp)} × {pct(retention(inputs.ageAtStart, inputs.retentionYear1, inputs.retentionYearly), 0)} value kept after about{" "}
           {inputs.ageAtStart.toFixed(1)} years. Real used prices depend on kilometres, condition and options.
+        </InfoTip>
+      </span>
+    );
+  }
+  if (v.msrpStatus === "official") {
+    const t = currentTrim(v.trims, c.trim);
+    return (
+      <span className="mt-1 block text-xs text-accent">
+        ✓ Official MSRP
+        <InfoTip>
+          {v.year} {v.make} {v.family} {t?.name}: {money(v.msrp)} before freight, fees and GST, from {v.msrpSource}, checked {v.msrpChecked}.
+          {t?.starting && " This is the starting price of the trim; cab, box, engine and option choices can add to it."}
+          {t?.required && ` In Alberta the carmaker also adds a required ${t.required.name} (${money(t.required.amount)}). Add it to the price if your quote includes it.`}{" "}
+          {v.msrpSourceUrl && (
+            <a className="break-all text-accent underline" href={v.msrpSourceUrl} target="_blank" rel="noreferrer">
+              {v.msrpSourceUrl}
+            </a>
+          )}
         </InfoTip>
       </span>
     );

@@ -15,6 +15,7 @@ import { Toggle } from "./controls";
 import { CostChart } from "./CostChart";
 import { MoneyChart } from "./MoneyChart";
 import { Questionnaire } from "./Questionnaire";
+import { currentTrim, withTrim } from "@/lib/trim";
 import { SharedPanel } from "./SharedPanel";
 
 type VehicleWithPhoto = Vehicle & { photo?: Photo | null };
@@ -128,8 +129,9 @@ export function CompareTool() {
   const cols: Col[] = useMemo(
     () =>
       state.columns.flatMap((c, i) => {
-        const v = vehicles[c.vehicleId];
-        if (!v) return [];
+        const v0 = vehicles[c.vehicleId];
+        if (!v0) return [];
+        const v = withTrim(v0, c.trim);
         const inputs = resolveColumn(v, shared, c.payment, c.overrides);
         const result = calculateColumn(v, shared, inputs);
         return [
@@ -139,6 +141,15 @@ export function CompareTool() {
             inputs,
             result,
             overrides: c.overrides,
+            trim: currentTrim(v.trims, c.trim)?.name,
+            setTrim: (name: string) =>
+              update((s) => {
+                s.columns[i].trim = name;
+                // a new trim means a new price: drop a typed price or freight so the official ones show
+                delete s.columns[i].overrides.price;
+                delete s.columns[i].overrides.freightPdi;
+                return s;
+              }),
             setOverride: <K extends keyof ColumnInputs>(k: K, val: ColumnInputs[K]) =>
               update((s) => {
                 s.columns[i].overrides[k] = val;

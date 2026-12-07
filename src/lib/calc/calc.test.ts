@@ -4,10 +4,12 @@
 
 import { describe, expect, it } from "vitest";
 import {
+  SOURCES,
   blended,
   calculateColumn,
   energyCost,
   evapRebate,
+  rebateReason,
   loanBalance,
   loanPayment,
   lowestCost,
@@ -305,5 +307,25 @@ describe("Defaults from a real vehicle", () => {
   it("cumulative cost ends at the net cost", () => {
     const r = calculateColumn(gasCar, shared, { ...baseColumn, payment: "loan", downPayment: 5000 });
     expect(r.cumulative[r.cumulative.length - 1]).toBeCloseTo(r.netCost, 4);
+  });
+});
+
+describe("Phase 1 defaults", () => {
+  const phev: VehicleFacts = { ...ev, fuelType: "phev", cityL: 6, hwyL: 6, cdL: 0, electricRangeKm: 60 };
+  it("a plug-in hybrid needs no paid charger by default; an EV gets the installed Level 2 charger", () => {
+    expect(resolveColumn(phev, shared, "cash").homeChargerCost).toBe(0);
+    expect(resolveColumn(ev, shared, "cash").homeChargerCost).toBe(2000);
+    expect(resolveColumn(phev, shared, "cash", { homeChargerCost: 1500 }).homeChargerCost).toBe(1500);
+  });
+  it("says why a rebate is $0", () => {
+    expect(rebateReason(ev, "cash", "new", 51715, 0, 2026)).toBe("Not eligible: final price $51,715 is over $50,000.");
+    expect(rebateReason(ev, "cash", "used", 30000, 0, 2026)).toBe("Not eligible: only new vehicles qualify.");
+    expect(rebateReason(gasCar, "cash", "new", 30000, 0, 2026)).toBe("Not eligible: only electric and plug-in hybrid vehicles qualify.");
+    expect(rebateReason(ev, "lease", "new", 45000, 6, 2026)).toBe("Not eligible: leases shorter than 12 months don't qualify.");
+    expect(rebateReason(ev, "cash", "new", 45000, 0, 2026)).toBeNull();
+  });
+  it("uses the carmaker's own freight when it is known", () => {
+    expect(resolveColumn({ ...ev, freight: 2795 }, shared, "cash").freightPdi).toBe(2795);
+    expect(resolveColumn(ev, shared, "cash").freightPdi).toBe(SOURCES.freightPdi.value);
   });
 });

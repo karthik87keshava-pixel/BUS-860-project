@@ -80,6 +80,20 @@ export function evapRebate(v: VehicleFacts, payment: Payment, condition: Conditi
   return full * share;
 }
 
+/** Why the federal rebate is $0, in plain words (null when the car qualifies). Mirrors evapRebate's rules. */
+export function rebateReason(v: VehicleFacts, payment: Payment, condition: Condition, transactionValue: number, leaseMonths: number, year: number): string | null {
+  if (v.fuelType !== "ev" && v.fuelType !== "phev") return "Not eligible: only electric and plug-in hybrid vehicles qualify.";
+  if (condition !== "new") return "Not eligible: only new vehicles qualify.";
+  const cap = SOURCES.evap.value.cap;
+  if (transactionValue > cap) return `Not eligible: final price ${cad(transactionValue)} is over ${cad(cap)}.`;
+  if (evapRebate(v, payment, condition, transactionValue, leaseMonths, year) === 0) return "Not eligible: leases shorter than 12 months don't qualify.";
+  return null;
+}
+
+function cad(n: number) {
+  return `$${Math.round(n).toLocaleString("en-CA")}`;
+}
+
 /** Lease residual: what the car is expected to be worth at the end of the lease, as a share of MSRP. */
 export function residualDefault(v: VehicleFacts, months: number): number {
   const { year1, yearly } = retentionParams(v);
@@ -96,7 +110,7 @@ export function resolveColumn(v: VehicleFacts, s: SharedInputs, payment: Payment
   const retentionYearly = overrides.retentionYearly ?? ret.yearly;
 
   const price = overrides.price ?? (condition === "new" ? v.msrp : roundTo(v.msrp * retention(ageAtStart, retentionYear1, retentionYearly), 100));
-  const freightPdi = overrides.freightPdi ?? (condition === "new" ? SOURCES.freightPdi.value : 0);
+  const freightPdi = overrides.freightPdi ?? (condition === "new" ? (v.freight ?? SOURCES.freightPdi.value) : 0);
   const docFee = overrides.docFee ?? SOURCES.docFee.value;
   const levies = overrides.levies ?? (condition === "new" ? SOURCES.levies.value : 0);
   const lux = overrides.luxuryTax ?? (condition === "new" ? Math.round(luxuryTax(price)) : 0);
@@ -135,7 +149,8 @@ export function resolveColumn(v: VehicleFacts, s: SharedInputs, payment: Payment
     tireLifeKm: overrides.tireLifeKm ?? SOURCES.tireLifeKm.value,
     repairsPerYear: overrides.repairsPerYear ?? (v.fuelType === "ev" ? 450 : 600) * (luxury > 1 ? 1.5 : 1),
     warrantyYears: overrides.warrantyYears ?? SOURCES.warrantyYears.value,
-    homeChargerCost: overrides.homeChargerCost ?? SOURCES.homeCharger.value,
+    // A plug-in hybrid's small battery refills overnight from a regular outlet, so no paid charger by default
+    homeChargerCost: overrides.homeChargerCost ?? (v.fuelType === "phev" ? SOURCES.homeChargerPhev.value : SOURCES.homeCharger.value),
     phevElectricShare: overrides.phevElectricShare ?? phevElectricShare(v, s),
     retentionYear1,
     retentionYearly,

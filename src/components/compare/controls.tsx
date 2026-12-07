@@ -1,6 +1,7 @@
 "use client";
 // Small form controls used across the compare page.
 import { useEffect, useId, useRef, useState } from "react";
+import { readTyped } from "@/lib/typed";
 
 /** A number the user can edit, shown pre-filled, with a "reset" link once changed. */
 export function NumberField({
@@ -41,16 +42,20 @@ export function NumberField({
     if (!focused.current) setText(shown);
   }, [shown]);
 
+  // Applied as the user types (once it's a complete number within the limits), and again when they leave the box
+  const live = (t: string) => {
+    setText(t);
+    const v = readTyped(t, { percent, min, max });
+    if (v !== null && v !== value) onChange(v);
+  };
   const commit = (t: string) => {
-    const n = Number(t.replace(/[,$\s]/g, ""));
-    if (t.trim() === "" || !Number.isFinite(n)) {
+    const v = readTyped(t, { percent, min, max, final: true });
+    if (v === null) {
       setText(shown);
       return;
     }
-    let v = percent ? n / 100 : n;
-    if (min !== undefined) v = Math.max(min, v);
-    if (max !== undefined) v = Math.min(max, v);
-    onChange(v);
+    if (v !== value) onChange(v);
+    else setText(shown);
   };
 
   return (
@@ -70,7 +75,7 @@ export function NumberField({
             focused.current = true;
             e.target.select(); // typing replaces the old number
           }}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => live(e.target.value)}
           onBlur={(e) => {
             focused.current = false;
             commit(e.target.value);

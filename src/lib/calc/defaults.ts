@@ -11,6 +11,7 @@ export interface Sourced<T> {
   source: string;
   url?: string;
   checked: string;
+  short?: string; // a few words shown right under the number, e.g. "Statistics Canada · Edmonton, Oct 2026"
   note?: string;
 }
 
@@ -30,23 +31,33 @@ export const SOURCES = {
   years: { value: 5, label: "Ownership period (years)", status: "estimate", source: "Team brief", checked: CHECKED },
   winterMonths: { value: 5, label: "Winter months per year", status: "estimate", source: "Team brief (Alberta: about November to March)", checked: CHECKED },
   gasRegular: {
-    value: 1.55,
+    value: 1.555,
     label: "Regular gasoline ($/L)",
     status: "sourced",
-    source: "Pump Price Canada, Edmonton and Calgary September 2026 averages (151.2¢ and 156.0¢)",
-    url: "https://pumppricecanada.com/en/",
-    checked: CHECKED,
-    note: "Alberta suspended its 13¢/L fuel tax on October 1, 2026; daily prices in late October swung between about $1.50 and $1.70.",
+    source: "Statistics Canada, monthly average retail price, Edmonton, October 2026 (155.5¢/L; Calgary 157.9¢)",
+    short: "Statistics Canada · Edmonton, Oct 2026",
+    url: "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1810000101",
+    checked: "2026-12-06",
+    note: "Pump prices move every day. In early December 2026, Edmonton station averages were lower, about 121–131¢/L (GasBuddy, CheapGasEdmonton). Type today's price if you know it.",
   },
   gasPremium: {
-    value: 1.8,
+    value: 1.828,
     label: "Premium gasoline ($/L)",
-    status: "estimate",
-    source: "Regular price plus about 25¢, in line with Edmonton premium averages reported July–October 2026",
-    url: "https://www.globalpetrolprices.com/Canada/Edmonton/gasoline_prices/",
-    checked: CHECKED,
+    status: "sourced",
+    source: "Statistics Canada, monthly average retail price, Edmonton, October 2026 (182.8¢/L)",
+    short: "Statistics Canada · Edmonton, Oct 2026",
+    url: "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1810000101",
+    checked: "2026-12-06",
   },
-  diesel: { value: 1.65, label: "Diesel ($/L)", status: "estimate", source: "Fairdrive estimate (about 10¢ above regular)", checked: CHECKED },
+  diesel: {
+    value: 2.287,
+    label: "Diesel ($/L)",
+    status: "sourced",
+    source: "Statistics Canada, monthly average retail price, Edmonton, October 2026 (228.7¢/L)",
+    short: "Statistics Canada · Edmonton, Oct 2026",
+    url: "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1810000101",
+    checked: "2026-12-06",
+  },
   fuelIncrease: { value: 0.02, label: "Yearly fuel price increase", status: "estimate", source: "Fairdrive estimate, close to the Bank of Canada 2% inflation target", checked: CHECKED },
   electricityHome: {
     value: 0.23,
@@ -156,6 +167,14 @@ export const SOURCES = {
     note: "Leases of 48+ months get the full amount, shorter leases less (we use 75% / 50% / 25% for 36 / 24 / 12 months, from dealer guides). Alberta has no provincial EV rebate. Check eligibility for your exact car.",
   },
   homeCharger: { value: 2000, label: "Home Level 2 charger, installed", status: "estimate", source: "Fairdrive estimate: charger about $700–$1,000 plus installation", checked: CHECKED },
+  homeChargerPhev: {
+    value: 0,
+    label: "Home charging for a plug-in hybrid",
+    status: "estimate",
+    source: "Fairdrive estimate: a regular 120 V outlet (Level 1) adds about 6–8 km of range per hour, so a 10-hour night refills most plug-in hybrid batteries (about 60–90 km)",
+    checked: "2026-12-06",
+    note: "Change it if you plan to install a Level 2 charger anyway.",
+  },
   tireLifeKm: { value: 60000, label: "Tire life (km)", status: "estimate", source: "Fairdrive estimate", checked: CHECKED },
   warrantyYears: { value: 3, label: "Basic warranty (years)", status: "estimate", source: "Most makers: 3 years / 60,000 km bumper-to-bumper", checked: CHECKED },
   retention: {

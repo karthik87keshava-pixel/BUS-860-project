@@ -7,6 +7,7 @@ export interface ColumnState {
   vehicleId: string;
   payment: Payment;
   overrides: Overrides; // only the numbers the user changed
+  trim?: string; // official trim name picked by the user (cheapest when missing)
 }
 
 export interface ComparisonState {

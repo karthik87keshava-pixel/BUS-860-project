@@ -17,6 +17,15 @@ export type ClassBucket =
   | "pickup-large"
   | "van";
 
+/** One official trim from the carmaker's Canadian website. */
+export interface Trim {
+  name: string;
+  msrp: number;
+  freight?: number;
+  starting?: boolean; // the price of the cheapest configuration (cab, box, engine) of this trim
+  required?: { name: string; amount: number }; // accessory the carmaker adds to every car sold in Alberta
+}
+
 /** The vehicle facts the maths needs (a subset of a row in src/data/vehicles.json). */
 export interface VehicleFacts {
   id: string;
@@ -34,6 +43,8 @@ export interface VehicleFacts {
   electricRangeKm?: number | null; // PHEV only
   cdL?: number | null; // PHEV: litres of gas still used per 100 km while on the battery
   msrp: number; // base MSRP for this model year
+  freight?: number | null; // official freight and PDI for this model, when the carmaker publishes it
+  trims?: Trim[]; // official Canadian trims, cheapest first
   latestFamilyYear?: number; // newest model year of this family in the data (decides new vs used)
 }
 

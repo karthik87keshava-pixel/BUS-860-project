@@ -14,7 +14,7 @@ export interface Vehicle extends VehicleFacts {
   drive: "AWD/4WD" | "2WD";
   version: string;
   epaCheck: "exact" | "close" | "none";
-  msrpStatus: "verified" | "estimate";
+  msrpStatus: "official" | "verified" | "estimate";
   msrpBasis: string;
   msrpSource?: string;
   msrpSourceUrl?: string;

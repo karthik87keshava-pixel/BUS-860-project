@@ -4,6 +4,8 @@
 import { SOURCES, kmPerYear, type SharedInputs, type Sourced } from "@/lib/calc";
 import { distance } from "@/lib/format";
 import { KM_PER_MI, useUnits } from "@/lib/units";
+import { useState } from "react";
+import { electricityFromCents, gasFromTyped, type Read } from "@/lib/units-guard";
 import { Chevron, InfoTip, NumberField, Toggle } from "./controls";
 
 type Key = keyof SharedInputs;
@@ -26,6 +28,7 @@ export function SharedPanel({
   const { units } = useUnits();
   const km = kmPerYear(shared);
   const isChanged = (k: Key) => k in changed;
+  const [notes, setNotes] = useState<Partial<Record<Key, string | null>>>({});
 
   const num = (k: Key, label: string, opts: Partial<Parameters<typeof NumberField>[0]> = {}, src?: Sourced<unknown>) => (
     <Field label={label} src={src}>
@@ -37,6 +40,35 @@ export function SharedPanel({
         onReset={() => reset(k)}
         {...opts}
       />
+    </Field>
+  );
+
+  // Price boxes that catch unit mix-ups (23 typed as dollars, 155 typed as cents) and say how they read the number
+  const guarded = (k: Key, label: string, unit: string, scale: number, read: (typed: number) => Read, src: Sourced<unknown>) => (
+    <Field label={label} src={src}>
+      <span className="inline-flex flex-col items-end">
+        <NumberField
+          label={`${label} (${unit})`}
+          value={(shared[k] as number) * scale}
+          changed={isChanged(k)}
+          onChange={(typed) => {
+            const r = read(typed);
+            setNotes((n) => ({ ...n, [k]: r.note }));
+            set(k, r.dollars as never);
+          }}
+          onReset={() => {
+            setNotes((n) => ({ ...n, [k]: null }));
+            reset(k);
+          }}
+          prefix={unit.startsWith("$") ? "$" : undefined}
+          suffix={unit.startsWith("$") ? unit.slice(1) : unit}
+          decimals={unit.startsWith("$") ? 3 : 1}
+          min={0}
+          max={unit.startsWith("$") ? 500 : 300}
+        />
+        {notes[k] && <span className="mt-0.5 text-xs text-accent-strong" role="status">{notes[k]}</span>}
+        {src.short && !isChanged(k) && <span className="mt-0.5 text-right text-[11px] leading-tight text-muted">{src.short}</span>}
+      </span>
     </Field>
   );
 
@@ -150,15 +182,15 @@ export function SharedPanel({
                   src={SOURCES.homeChargeShare}
                 />
               )}
-              {num("electricityHome", "Home electricity, all-in", { prefix: "$", suffix: "/kWh", decimals: 3, min: 0 }, SOURCES.electricityHome)}
-              {num("electricityPublic", "Public fast charging", { prefix: "$", suffix: "/kWh", decimals: 3, min: 0 }, SOURCES.electricityPublic)}
+              {guarded("electricityHome", "Home electricity, all-in", "¢/kWh", 100, electricityFromCents, SOURCES.electricityHome)}
+              {guarded("electricityPublic", "Public fast charging", "¢/kWh", 100, electricityFromCents, SOURCES.electricityPublic)}
               {num("electricityIncrease", "Yearly electricity increase", { suffix: "%", percent: true, decimals: 1 }, SOURCES.electricityIncrease)}
             </Group>
 
             <Group title="Fuel prices (Alberta)">
-              {num("gasRegular", "Regular gas", { prefix: "$", suffix: "/L", decimals: 3, min: 0 }, SOURCES.gasRegular)}
-              {num("gasPremium", "Premium gas", { prefix: "$", suffix: "/L", decimals: 3, min: 0 }, SOURCES.gasPremium)}
-              {num("diesel", "Diesel", { prefix: "$", suffix: "/L", decimals: 3, min: 0 }, SOURCES.diesel)}
+              {guarded("gasRegular", "Regular gas", "$/L", 1, gasFromTyped, SOURCES.gasRegular)}
+              {guarded("gasPremium", "Premium gas", "$/L", 1, gasFromTyped, SOURCES.gasPremium)}
+              {guarded("diesel", "Diesel", "$/L", 1, gasFromTyped, SOURCES.diesel)}
               {num("fuelIncrease", "Yearly fuel price increase", { suffix: "%", percent: true, decimals: 1 }, SOURCES.fuelIncrease)}
             </Group>
 
