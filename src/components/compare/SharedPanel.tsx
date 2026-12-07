@@ -17,7 +17,9 @@ export function SharedPanel({
   reset,
   open,
   setOpen,
+  summary,
 }: {
+  summary?: string; // "10,000 km a year · mostly rush hour · 8 years · Edmonton and central Alberta · home charging"
   open: boolean;
   setOpen: (o: boolean) => void;
   shared: SharedInputs;
@@ -73,7 +75,7 @@ export function SharedPanel({
   );
 
   return (
-    <section id="fine-tune" aria-labelledby="your-driving" className="no-print mt-12 scroll-mt-4 border-y border-line bg-panel">
+    <section id="fine-tune" aria-labelledby="your-driving" className="no-print mt-2 scroll-mt-4 border-y border-line bg-panel">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <button
           type="button"
@@ -85,9 +87,13 @@ export function SharedPanel({
             <span id="your-driving" className="text-lg font-semibold">
               Fine-tune the numbers
             </span>
-            <span className="ml-3 text-sm text-muted">
-              {distance(km, units)} a year · {Math.round(shared.cityShare * 100)}% city · {shared.years} years · {shared.winterMonths} winter months ·
-              home charging {shared.homeCharging ? "yes" : "no"}
+            <span className="block text-sm text-muted sm:ml-3 sm:inline">
+              {summary ?? (
+                <>
+                  {distance(km, units)} a year · {Math.round(shared.cityShare * 100)}% city · {shared.years} years · {shared.winterMonths} winter months ·
+                  home charging {shared.homeCharging ? "yes" : "no"}
+                </>
+              )}
             </span>
           </span>
           <Chevron open={open} />

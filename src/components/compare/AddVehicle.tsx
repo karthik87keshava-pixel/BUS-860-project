@@ -15,6 +15,8 @@ interface Hit {
   version: string;
   fuelType: string;
   msrp: number;
+  price?: number; // today's price: MSRP if new, estimated used price if older
+  used?: boolean;
 }
 
 
@@ -24,7 +26,9 @@ export function AddVehicle({
   onAdd,
   initialPayment = "loan",
   initialQuery = "",
+  budget,
 }: {
+  budget?: number | null; // from the optional onboarding question; pre-fills the price limit
   initialQuery?: string; // typed on the home page
   open: boolean;
   onClose: () => void;
@@ -45,6 +49,9 @@ export function AddVehicle({
   const [versions, setVersions] = useState<Hit[]>([]);
   const [picked, setPicked] = useState<Hit | null>(null);
   const [payment, setPayment] = useState<Payment>(initialPayment);
+  const [max, setMax] = useState(budget ? String(budget) : "");
+  useEffect(() => setMax(budget ? String(budget) : ""), [budget]);
+  const maxNum = Number(max.replace(/[^0-9]/g, "")) || 0;
 
   useEffect(() => {
     const d = ref.current;
@@ -66,13 +73,13 @@ export function AddVehicle({
     }
     setSearching(true);
     const t = setTimeout(() => {
-      fetch(`/api/vehicles/search?q=${encodeURIComponent(q)}`)
+      fetch(`/api/vehicles/search?q=${encodeURIComponent(q)}${maxNum ? `&max=${maxNum}` : ""}`)
         .then((r) => r.json())
         .then((d) => setHits(d.results ?? []))
         .finally(() => setSearching(false));
     }, 200);
     return () => clearTimeout(t);
-  }, [q]);
+  }, [q, maxNum]);
 
   const chooseYear = (y: number | "") => {
     setYear(y);
@@ -149,10 +156,36 @@ export function AddVehicle({
             onChange={(e) => setQ(e.target.value)}
             className="mt-2 w-full rounded-lg border border-line px-4 py-3 text-base outline-none focus:border-accent"
           />
+          <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+            <label htmlFor="vehicle-max" className="font-semibold">
+              Price limit <span className="font-normal text-muted">(optional)</span>
+            </label>
+            <span className="flex items-center rounded-lg border border-line px-3 focus-within:border-accent">
+              <span className="text-muted">Up to $</span>
+              <input
+                id="vehicle-max"
+                inputMode="numeric"
+                placeholder="any"
+                value={maxNum ? maxNum.toLocaleString("en-CA") : ""}
+                onChange={(e) => setMax(e.target.value)}
+                className="w-24 bg-transparent py-2 pl-1 outline-none"
+              />
+            </span>
+            {maxNum > 0 && (
+              <button type="button" onClick={() => setMax("")} className="text-xs text-muted underline">
+                Clear
+              </button>
+            )}
+            <span className="w-full text-xs text-muted">Uses today&apos;s price: the MSRP for new cars, our used-price estimate for older years.</span>
+          </div>
           {q.trim().length >= 2 && (
             <ul className="mt-2 max-h-72 overflow-y-auto rounded-lg border border-line" aria-live="polite">
               {searching && hits.length === 0 && <li className="px-4 py-3 text-sm text-muted">Searching…</li>}
-              {!searching && hits.length === 0 && <li className="px-4 py-3 text-sm text-muted">No matches. Try fewer words.</li>}
+              {!searching && hits.length === 0 && (
+                <li className="px-4 py-3 text-sm text-muted">
+                  {maxNum ? `No matches up to ${money(maxNum)}. Try fewer words or a higher limit.` : "No matches. Try fewer words."}
+                </li>
+              )}
               {hits.map((h) => (
                 <li key={h.id}>
                   <button
@@ -167,7 +200,8 @@ export function AddVehicle({
                       <span className="block text-xs text-muted">{specLine(h as Pick<Vehicle, "fuelType" | "version">)}</span>
                     </span>
                     <span className="whitespace-nowrap text-xs text-muted">
-                      {money(h.msrp)}
+                      {money(h.price ?? h.msrp)}
+                      {h.used && <span className="block text-right">used, est.</span>}
                     </span>
                   </button>
                 </li>

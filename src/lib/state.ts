@@ -10,11 +10,16 @@ export interface ColumnState {
   trim?: string; // official trim name picked by the user (cheapest when missing)
 }
 
+export interface Answers {
+  region?: string; // display only
+  budget?: number | null; // most the person wants to pay; limits the "Add a vehicle" list (null = no limit)
+}
+
 export interface ComparisonState {
   v: 1;
   shared: Partial<SharedInputs>; // only the shared inputs the user changed
   columns: ColumnState[];
-  answers?: { region?: string }; // questionnaire answers that are not calculation inputs (display only)
+  answers?: Answers; // questionnaire answers that are not calculation inputs
 }
 
 export const MAX_COLUMNS = 4;

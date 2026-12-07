@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ColumnResult } from "./calc";
-import { summarySentence } from "./summary";
+import { breakEvenLines, summarySentence } from "./summary";
 
 // Only the fields the sentence reads
 const r = (o: Partial<ColumnResult>): ColumnResult =>
@@ -24,5 +24,37 @@ describe("summary sentence", () => {
     const a = { fullName: "A car", shortName: "A", result: r({ runningCost: 20000, priceExcluded: true }) };
     const b = { fullName: "B car", shortName: "B", result: r({ runningCost: 25000 }) };
     expect(summarySentence([a, b], 5, "running")).toMatch(/running costs only: the A car costs \$5,000 less to run over 5 years than the B\./);
+  });
+  it("with three or more cars, says the comparison car is the next cheapest", () => {
+    const a = { fullName: "A car", shortName: "A", result: r({ netCost: 30000, runningCost: 20000 }) };
+    const b = { fullName: "B car", shortName: "B", result: r({ netCost: 35000, runningCost: 21000 }) };
+    const c = { fullName: "C car", shortName: "C", result: r({ netCost: 40000, runningCost: 22000 }) };
+    expect(summarySentence([c, b, a], 8, "net")).toBe("The A car saves you $5,000 over 8 years compared with the B, the next cheapest of your 3 cars.");
+  });
+});
+
+describe("break-even lines", () => {
+  it("names the distance at which the rival wins, against the person's own distance", () => {
+    expect(breakEvenLines("Toyota RAV4", "Honda CR-V", { km: 23400, rivalWinsAbove: true }, null, 10000, 8)).toEqual([
+      "The Toyota RAV4 would come out ahead if you drove more than 23,400 km a year (you drive 10,000).",
+    ]);
+    expect(breakEvenLines("Toyota RAV4", "Honda CR-V", { km: 6200, rivalWinsAbove: false }, null, 10000, 8)[0]).toBe(
+      "The Toyota RAV4 would come out ahead if you drove less than 6,200 km a year (you drive 10,000).",
+    );
+  });
+  it("says when distance does not change the answer", () => {
+    expect(breakEvenLines("Toyota RAV4", "Honda CR-V", null, null, 10000, 8)[0]).toBe(
+      "Distance doesn't change this: the Honda CR-V stays cheaper anywhere from 1,000 to 100,000 km a year.",
+    );
+  });
+  it("explains how much resale matters", () => {
+    const lines = breakEvenLines("Toyota RAV4", "Honda CR-V", null, { currentShare: 0.42, neededShare: 0.613, perFivePoints: 2438 }, 10000, 8);
+    expect(lines[1]).toBe(
+      "Resale matters: we assume the Toyota RAV4 sells for 42% of its price after 8 years. It would need to sell for 61% to tie. Each 5 points of resale is worth $2,438.",
+    );
+    const never = breakEvenLines("Toyota RAV4", "Honda CR-V", null, { currentShare: 0.42, neededShare: 1.3, perFivePoints: 2438 }, 10000, 8);
+    expect(never[1]).toBe(
+      "Resale can't change this: we assume the Toyota RAV4 sells for 42% of its price after 8 years, and even selling for its full price wouldn't be enough. Each 5 points of resale is worth $2,438.",
+    );
   });
 });

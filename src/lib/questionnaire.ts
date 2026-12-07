@@ -28,6 +28,15 @@ export const CHARGING = [
   { id: "none", label: "No", hint: "Public chargers only", homeCharging: false, homeChargeShare: 0 },
 ] as const;
 
+// Optional last question. It does not change any cost; it only limits which cars "Add a vehicle" lists.
+export const BUDGETS = [
+  { id: "u30", label: "Under $30,000", max: 30000 },
+  { id: "30-45", label: "$30,000 to $45,000", max: 45000 },
+  { id: "45-60", label: "$45,000 to $60,000", max: 60000 },
+  { id: "60-80", label: "$60,000 to $80,000", max: 80000 },
+  { id: "any", label: "Over $80,000, or no limit", max: null },
+] as const;
+
 /** "mostly rush hour" for the three questionnaire answers, otherwise "65% city". */
 export function trafficLabel(cityShare: number): string {
   const t = TRAFFIC.find((x) => Math.abs(x.cityShare - cityShare) < 0.001);

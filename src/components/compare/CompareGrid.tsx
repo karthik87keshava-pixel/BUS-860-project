@@ -41,7 +41,7 @@ interface Row {
   tip?: React.ReactNode;
   applies?: (c: Col) => boolean;
   cell: (c: Col) => React.ReactNode;
-  text: (c: Col) => string; // plain value, used for "Show differences only"
+  text: (c: Col) => string; // plain value, used to highlight lines that differ between cars
   strong?: boolean;
   note?: string;
 }
@@ -58,7 +58,8 @@ export function CompareGrid({
   shared,
   lowest,
   onAdd,
-  showDifferences,
+  details,
+  setDetails,
   controls,
 }: {
   controls?: React.ReactNode; // switches that act on the table
@@ -66,11 +67,12 @@ export function CompareGrid({
   shared: SharedInputs;
   lowest: { index: number; basis: "net" | "running" } | null;
   onAdd: () => void;
-  showDifferences: boolean;
+  details: boolean; // full breakdown shown below the key numbers
+  setDetails: (open: boolean) => void;
 }) {
   const { units } = useUnits();
-  // Sections start collapsed (only their subtotal shows); "Expand all" opens every section
-  const [open, setOpen] = useState<Record<string, boolean>>({});
+  // Sections start open (every line shows) once the full breakdown is shown; each can still be folded away
+  const [closed, setClosed] = useState<Record<string, boolean>>({});
   const headRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
@@ -142,14 +144,11 @@ export function CompareGrid({
   const sections = buildSections(shared, units);
   const years = shared.years;
 
-  const visible = (r: Row) => {
-    const applying = cols.filter((c) => !r.applies || r.applies(c));
-    if (!applying.length) return false;
-    if (showDifferences && cols.length > 1) {
-      const texts = cols.map((c) => (!r.applies || r.applies(c) ? r.text(c) : "—"));
-      return texts.some((t) => t !== texts[0]);
-    }
-    return true;
+  const visible = (r: Row) => cols.some((c) => !r.applies || r.applies(c));
+  const differs = (r: Row) => {
+    if (cols.length < 2) return false;
+    const texts = cols.map((c) => (!r.applies || r.applies(c) ? r.text(c) : "—"));
+    return texts.some((t) => t !== texts[0]);
   };
 
   return (
@@ -228,25 +227,34 @@ export function CompareGrid({
             </div>
             <SummaryRows cols={cols} gridClass={gridClass} gridStyle={gridStyle} units={units} years={years} lowest={lowest} monthly={monthly} addCell={addCell} />
             {controls && <div className="no-print sticky left-0 flex w-[calc(100vw-2rem)] flex-wrap items-center gap-x-8 gap-y-3 border-t border-line-strong py-5 sm:w-auto">{controls}</div>}
-            <div className="no-print sticky left-0 flex w-[calc(100vw-2rem)] items-center justify-between border-t border-line py-4 sm:w-auto">
+            <div className="no-print sticky left-0 w-[calc(100vw-2rem)] border-t border-line-strong py-5 sm:w-auto">
+              <button
+                type="button"
+                aria-expanded={details}
+                aria-controls="full-breakdown"
+                onClick={() => setDetails(!details)}
+                className="btn-line label flex w-full items-center justify-center gap-3 px-5 py-3 sm:w-auto"
+              >
+                {details ? "Hide the full breakdown" : "See the full breakdown"}
+                <Chevron open={details} />
+              </button>
+            </div>
+            <div id="full-breakdown" className={details ? "" : "hidden print:block"}>
+            <div className="no-print sticky left-0 flex w-[calc(100vw-2rem)] flex-wrap items-center justify-between gap-3 border-t border-line py-4 sm:w-auto">
               <p className="text-xs text-muted">
                 <span className="mr-1 inline-block rounded-sm border border-line-strong bg-white px-1.5 align-middle">$ 0</span> boxes are numbers you can change; plain
                 numbers are calculated.
+                {cols.length > 1 && (
+                  <>
+                    {" "}
+                    <span className="ml-1 inline-block h-2.5 w-2.5 rounded-full bg-accent align-middle" aria-hidden /> Highlighted lines differ between your cars.
+                  </>
+                )}
               </p>
-              <button
-                type="button"
-                onClick={() => {
-                  const allOpen = sections.every((sec) => open[sec.id]);
-                  setOpen(Object.fromEntries(sections.map((sec) => [sec.id, !allOpen])));
-                }}
-                className="eyebrow whitespace-nowrap text-fg underline decoration-line-strong underline-offset-4 hover:decoration-fg"
-              >
-                {sections.every((sec) => open[sec.id]) ? "Collapse all" : "Expand all"}
-              </button>
             </div>
             {sections.map((s) => {
               const rows = s.rows.filter(visible);
-              const isOpen = Boolean(open[s.id]);
+              const isOpen = !closed[s.id];
               return (
                 <section key={s.id} aria-labelledby={`sec-${s.id}`} className="mt-2 border-t border-line-strong">
                   <h3 className="sticky left-0 w-[calc(100vw-2rem)] sm:w-auto">
@@ -254,7 +262,7 @@ export function CompareGrid({
                       id={`sec-${s.id}`}
                       type="button"
                       aria-expanded={isOpen}
-                      onClick={() => setOpen((o) => ({ ...o, [s.id]: !isOpen }))}
+                      onClick={() => setClosed((o) => ({ ...o, [s.id]: isOpen }))}
                       className="flex w-full items-center justify-between py-6 text-left title text-lg hover:text-accent sm:text-xl"
                     >
                       <span>
@@ -264,11 +272,12 @@ export function CompareGrid({
                       <Chevron open={isOpen} />
                     </button>
                   </h3>
-                  {isOpen && rows.map((r) => <GridRow key={r.id} r={r} cols={cols} gridClass={gridClass} gridStyle={gridStyle} addCell={addCell} />)}
+                  {isOpen && rows.map((r) => <GridRow key={r.id} r={r} cols={cols} gridClass={gridClass} gridStyle={gridStyle} addCell={addCell} differs={differs(r)} />)}
                   <GridRow r={s.subtotal} cols={cols} gridClass={gridClass} gridStyle={gridStyle} addCell={addCell} subtotal />
                 </section>
               );
             })}
+            </div>
           </div>
         )}
       </div>
@@ -276,15 +285,39 @@ export function CompareGrid({
   );
 }
 
-function GridRow({ r, cols, gridClass, gridStyle, subtotal, addCell }: { r: Row; cols: Col[]; gridClass: string; gridStyle: React.CSSProperties; subtotal?: boolean; addCell: string }) {
+function GridRow({
+  r,
+  cols,
+  gridClass,
+  gridStyle,
+  subtotal,
+  addCell,
+  differs,
+}: {
+  r: Row;
+  cols: Col[];
+  gridClass: string;
+  gridStyle: React.CSSProperties;
+  subtotal?: boolean;
+  addCell: string;
+  differs?: boolean;
+}) {
+  const mark = differs ? (
+    <>
+      <span className="mr-2 inline-block h-2 w-2 rounded-full bg-accent align-middle" aria-hidden />
+      <span className="sr-only">(differs) </span>
+    </>
+  ) : null;
   return (
-    <div className={subtotal ? "border-t border-line-strong" : "border-t border-line"}>
+    <div className={`${subtotal ? "border-t border-line-strong" : "border-t border-line"} ${differs ? "bg-accent-soft/50" : ""}`}>
       <div className={`sticky left-0 w-[calc(100vw-2rem)] pr-2 pt-4 sm:w-auto lg:hidden ${subtotal ? "eyebrow text-fg" : "prose-serif text-xs italic text-muted"}`}>
+        {mark}
         {r.label}
         {r.tip && <InfoTip>{r.tip}</InfoTip>}
       </div>
       <div className={gridClass} style={gridStyle}>
         <div className={`hidden pr-4 lg:block ${subtotal ? "eyebrow py-5 text-fg" : "prose-serif py-4 text-[15px] text-fg"}`}>
+          {mark}
           {r.label}
           {r.tip && <InfoTip>{r.tip}</InfoTip>}
         </div>

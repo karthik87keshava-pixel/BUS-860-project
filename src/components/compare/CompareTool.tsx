@@ -4,9 +4,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { calculateColumn, defaultShared, lowestCost, resolveColumn, type ColumnInputs, type Payment, type SharedInputs } from "@/lib/calc";
 import { displayName, shortNames } from "@/lib/names";
-import { decodeState, emptyState, encodeState, MAX_COLUMNS, type ComparisonState } from "@/lib/state";
+import { decodeState, emptyState, encodeState, MAX_COLUMNS, type Answers, type ComparisonState } from "@/lib/state";
 import { CHARGING, regionLabel, trafficLabel } from "@/lib/questionnaire";
-import { summarySentence } from "@/lib/summary";
+import { breakEvenLines, summarySentence } from "@/lib/summary";
 import { supabase, isSupabaseConfigured, useSession } from "@/lib/supabase";
 import type { Photo, Vehicle } from "@/lib/vehicle-types";
 import { AddVehicle } from "./AddVehicle";
@@ -16,6 +16,7 @@ import { CostChart } from "./CostChart";
 import { MoneyChart } from "./MoneyChart";
 import { Questionnaire } from "./Questionnaire";
 import { currentTrim, withTrim } from "@/lib/trim";
+import { breakEvenKm, resaleBreakEven } from "@/lib/breakeven";
 import { SharedPanel } from "./SharedPanel";
 
 type VehicleWithPhoto = Vehicle & { photo?: Photo | null };
@@ -32,7 +33,7 @@ export function CompareTool() {
   const [loaded, setLoaded] = useState(false);
   const [vehicles, setVehicles] = useState<Record<string, VehicleWithPhoto>>({});
   const [adding, setAdding] = useState(false);
-  const [differences, setDifferences] = useState(false);
+  const [details, setDetails] = useState(false); // full breakdown and charts below the key numbers
   const [savedId, setSavedId] = useState<string | null>(null);
   const [savedName, setSavedName] = useState("");
   const [message, setMessage] = useState("");
@@ -199,10 +200,10 @@ export function CompareTool() {
       // ignore
     }
   };
-  const applyAnswers = (patch: Partial<SharedInputs>, region?: string) =>
+  const applyAnswers = (patch: Partial<SharedInputs>, answers?: Answers) =>
     update((s) => {
       Object.assign(s.shared, patch);
-      if (region) s.answers = { ...s.answers, region };
+      if (answers) s.answers = { ...s.answers, ...answers };
       return s;
     });
 
@@ -279,6 +280,22 @@ export function CompareTool() {
       note: r.priceExcluded ? "Purchase price not included (cash)." : c.inputs.payment === "lease" ? "Lease: the first part is the lease payments and fees." : undefined,
     };
   });
+  // Break-even points between the cheapest car and the next cheapest (only when net cost decides; a cash column with
+  // its price left out is compared on running costs, where resale and price don't apply)
+  const changeLines = useMemo(() => {
+    if (cols.length < 2 || lowest?.basis !== "net") return [];
+    const ranked = cols.map((c, i) => ({ c, i })).sort((a, b) => a.c.result.netCost - b.c.result.netCost);
+    const [w, r] = ranked;
+    const car = (c: Col) => ({ v: c.v, payment: c.inputs.payment, overrides: c.overrides });
+    return breakEvenLines(
+      short[r.i],
+      short[w.i],
+      breakEvenKm(car(w.c), car(r.c), shared),
+      resaleBreakEven(w.c.result, r.c.result, r.c.inputs.price),
+      kmYear,
+      shared.years,
+    );
+  }, [cols, lowest?.basis, shared, kmYear]); // eslint-disable-line react-hooks/exhaustive-deps
   const summary = summarySentence(
     cols.map((c, i) => ({ fullName: displayName(c.v), shortName: short[i], result: c.result })),
     shared.years,
@@ -350,26 +367,22 @@ export function CompareTool() {
           <p aria-live="polite" className="max-w-4xl border-l border-accent pl-5 prose-serif text-xl leading-snug sm:pl-6 sm:text-2xl">
             {summary}
           </p>
+          {changeLines.length > 0 && (
+            <div className="mt-4 max-w-4xl pl-5 sm:pl-6">
+              <p className="label text-accent">What would change the answer</p>
+              <ul className="mt-2 space-y-1.5 text-[15px] leading-snug text-fg">
+                {changeLines.map((l) => (
+                  <li key={l}>{l}</li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
       )}
 
 
-      {/* Your driving, in one line: the questionnaire's answers (or the Alberta averages) */}
-      <div className="no-print mx-auto max-w-7xl px-4 pb-8 sm:px-6">
-        <div className="glass flex flex-wrap items-center gap-x-6 gap-y-2 rounded-sm px-5 py-4 text-sm">
-          <p>
-            <span className="label mr-3 text-accent">Your driving:</span> <span className="text-fg">{drivingLine}</span>
-          </p>
-          <span className="ml-auto flex gap-5">
-            <button type="button" onClick={() => setAsking(true)} className="text-fg underline decoration-accent underline-offset-4 hover:text-accent">
-              Change answers
-            </button>
-            <a href="#fine-tune" onClick={() => setFineTune(true)} className="text-muted underline decoration-accent/50 underline-offset-4 hover:text-accent">
-              Fine-tune the numbers
-            </a>
-          </span>
-        </div>
-      </div>
+      {/* Fine-tune: the driving answers and shared prices, at the top so changes are easy to find */}
+      <SharedPanel shared={shared} changed={state.shared} set={setShared} reset={resetShared} open={fineTune} setOpen={setFineTune} summary={drivingLine} />
       </div>
 
       {/* Asked only once an electric or plug-in car is in the comparison */}
@@ -397,32 +410,31 @@ export function CompareTool() {
         shared={shared}
         lowest={lowest}
         onAdd={() => setAdding(true)}
-        showDifferences={differences}
+        details={details}
+        setDetails={setDetails}
         controls={
           <>
-            <Toggle checked={differences} onChange={setDifferences} label="Show differences only" />
             <Toggle checked={shared.includeCashPrice} onChange={(v) => setShared("includeCashPrice", v)} label="Include purchase price for cash" />
           </>
         }
       />
 
-      {cols.length > 0 && <MoneyChart cars={money} years={shared.years} />}
+      {cols.length > 0 && details && <MoneyChart cars={money} years={shared.years} />}
 
-      {cols.length > 0 && <CostChart names={names} labels={short} cumulative={cols.map((c) => c.result.cumulative)} />}
-
-      <SharedPanel shared={shared} changed={state.shared} set={setShared} reset={resetShared} open={fineTune} setOpen={setFineTune} />
+      {cols.length > 0 && details && <CostChart names={names} labels={short} cumulative={cols.map((c) => c.result.cumulative)} />}
 
       <p className="mx-auto max-w-7xl px-4 pt-8 text-xs text-muted sm:px-6">
         How every number is worked out: <Link href="/how-we-calculate" className="text-accent underline underline-offset-2">How we calculate</Link>.
       </p>
 
-      <AddVehicle open={adding} onClose={() => setAdding(false)} onAdd={addVehicle} initialQuery={startQuery} />
+      <AddVehicle open={adding} onClose={() => setAdding(false)} onAdd={addVehicle} initialQuery={startQuery} budget={state.answers?.budget} />
       <Questionnaire
         open={asking}
         onClose={closeQuestions}
         shared={shared}
         changed={state.shared}
         region={state.answers?.region}
+        budget={state.answers?.budget}
         askCharging={hasPlugIn}
         apply={applyAnswers}
       />

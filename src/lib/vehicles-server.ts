@@ -2,7 +2,10 @@
 // Loaded once per server instance; search runs in memory, which is fast for ~17,600 rows.
 import "server-only";
 import raw from "@/data/vehicles.json";
+import { defaultShared, resolveColumn } from "./calc";
 import type { Vehicle } from "./vehicle-types";
+
+const CURRENT_YEAR = 2026; // same as the comparison page
 
 const vehicles = raw as unknown as Vehicle[];
 const byId = new Map(vehicles.map((v) => [v.id, v]));
@@ -30,6 +33,15 @@ export interface SearchHit {
   version: string;
   fuelType: Vehicle["fuelType"];
   msrp: number;
+  price: number; // what it costs today: the MSRP if sold new, else the estimated used price
+  used: boolean;
+}
+
+const today = defaultShared(CURRENT_YEAR);
+/** Today's price as the comparison would pre-fill it for a cash purchase. */
+function priceToday(v: Vehicle): { price: number; used: boolean } {
+  const c = resolveColumn(v, today, "cash");
+  return { price: c.price, used: c.condition === "used" };
 }
 
 const hit = (v: Vehicle): SearchHit => ({
@@ -41,16 +53,19 @@ const hit = (v: Vehicle): SearchHit => ({
   version: v.version,
   fuelType: v.fuelType,
   msrp: v.msrp,
+  ...priceToday(v),
 });
 
 /** Type-ahead search: every word typed must start a word in the vehicle's name (e.g. "2024 civic hybrid"). Newest first. */
-export function searchVehicles(q: string, limit = 30): SearchHit[] {
+export function searchVehicles(q: string, limit = 30, maxPrice?: number): SearchHit[] {
   const query = q.toLowerCase().split(/[\s\-/()·]+/).filter(Boolean);
   if (!query.length) return [];
   const out: SearchHit[] = [];
   for (let i = 0; i < vehicles.length && out.length < limit; i++) {
     const w = words[i];
-    if (query.every((t) => (/^\d{4}$/.test(t) ? w[0] === t : w.some((x) => x.startsWith(t))))) out.push(hit(vehicles[i]));
+    if (!query.every((t) => (/^\d{4}$/.test(t) ? w[0] === t : w.some((x) => x.startsWith(t))))) continue;
+    const h = hit(vehicles[i]);
+    if (maxPrice === undefined || h.price <= maxPrice) out.push(h);
   }
   return out;
 }

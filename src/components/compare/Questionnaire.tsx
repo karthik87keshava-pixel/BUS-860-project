@@ -2,9 +2,10 @@
 // A short questionnaire in plain words. Each answer fills an existing input ("Your driving"); every question can be skipped.
 import { useEffect, useRef, useState } from "react";
 import type { SharedInputs } from "@/lib/calc";
-import { CHARGING, DISTANCE, REGIONS, TRAFFIC, type SharedPatch } from "@/lib/questionnaire";
+import { BUDGETS, CHARGING, DISTANCE, REGIONS, TRAFFIC, type SharedPatch } from "@/lib/questionnaire";
+import type { Answers } from "@/lib/state";
 
-type Step = "distance" | "traffic" | "years" | "region" | "charging";
+type Step = "distance" | "traffic" | "years" | "region" | "charging" | "budget";
 
 export function Questionnaire({
   open,
@@ -12,6 +13,7 @@ export function Questionnaire({
   shared,
   changed,
   region,
+  budget,
   askCharging,
   apply,
 }: {
@@ -20,11 +22,12 @@ export function Questionnaire({
   shared: SharedInputs;
   changed: Partial<SharedInputs>;
   region?: string;
+  budget?: number | null;
   askCharging: boolean; // only when an electric or plug-in car is in the comparison
-  apply: (patch: SharedPatch, region?: string) => void;
+  apply: (patch: SharedPatch, answers?: Answers) => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const steps: Step[] = askCharging ? ["distance", "traffic", "years", "region", "charging"] : ["distance", "traffic", "years", "region"];
+  const steps: Step[] = askCharging ? ["distance", "traffic", "years", "region", "charging", "budget"] : ["distance", "traffic", "years", "region", "budget"];
   const [i, setI] = useState(0);
   const [yearly, setYearly] = useState("");
 
@@ -40,8 +43,8 @@ export function Questionnaire({
 
   const step = steps[Math.min(i, steps.length - 1)];
   const next = () => (i + 1 >= steps.length ? onClose() : setI(i + 1));
-  const choose = (patch: SharedPatch, r?: string) => {
-    apply(patch, r);
+  const choose = (patch: SharedPatch, answers?: Answers) => {
+    apply(patch, answers);
     next();
   };
   const picked = (k: keyof SharedInputs) => k in changed;
@@ -163,7 +166,7 @@ export function Questionnaire({
             <p className="prose-serif mt-3 italic text-muted">Longer winters mean more fuel and less electric range.</p>
             <div className="mt-8 grid gap-2.5">
               {REGIONS.map((o) => (
-                <Option key={o.id} label={o.label} hint={`${o.hint} · about ${o.winterMonths} winter months`} selected={region === o.id} onClick={() => choose({ winterMonths: o.winterMonths }, o.id)} />
+                <Option key={o.id} label={o.label} hint={`${o.hint} · about ${o.winterMonths} winter months`} selected={region === o.id} onClick={() => choose({ winterMonths: o.winterMonths }, { region: o.id })} />
               ))}
             </div>
           </>
@@ -182,6 +185,19 @@ export function Questionnaire({
                   selected={picked("homeCharging") && shared.homeCharging === o.homeCharging && (!o.homeCharging || shared.homeChargeShare === o.homeChargeShare)}
                   onClick={() => choose(o.homeCharging ? { homeCharging: true, homeChargeShare: o.homeChargeShare } : { homeCharging: false })}
                 />
+              ))}
+            </div>
+          </>
+        )}
+
+        {step === "budget" && (
+          <>
+            <p className="label mt-10 text-muted">Optional</p>
+            <h2 id="q-title" className="title mt-3 text-3xl sm:text-4xl">What&rsquo;s the most you&rsquo;d pay for the car?</h2>
+            <p className="prose-serif mt-3 italic text-muted">This doesn&rsquo;t change any cost. It only narrows the list when you add a vehicle.</p>
+            <div className="mt-8 grid gap-2.5">
+              {BUDGETS.map((o) => (
+                <Option key={o.id} label={o.label} selected={budget !== undefined && budget === o.max} onClick={() => choose({}, { budget: o.max })} />
               ))}
             </div>
           </>
