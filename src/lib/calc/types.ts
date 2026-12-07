@@ -17,6 +17,14 @@ export type ClassBucket =
   | "pickup-large"
   | "van";
 
+/** Insurance Bureau of Canada claim-cost indexes (100 = average) and where they came from. */
+export interface InsuranceIndex {
+  col: number; // collision
+  comp: number; // comprehensive, including theft
+  ab: number; // accident benefits (injury)
+  basis: string;
+}
+
 /** One official trim from the carmaker's Canadian website. */
 export interface Trim {
   name: string;
@@ -45,6 +53,7 @@ export interface VehicleFacts {
   msrp: number; // base MSRP for this model year
   freight?: number | null; // official freight and PDI for this model, when the carmaker publishes it
   trims?: Trim[]; // official Canadian trims, cheapest first
+  ins?: InsuranceIndex; // IBC claim-cost indexes for this model year (see scripts/data/apply-ibc.mjs)
   latestFamilyYear?: number; // newest model year of this family in the data (decides new vs used)
 }
 

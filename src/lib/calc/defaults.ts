@@ -104,6 +104,23 @@ export const SOURCES = {
     checked: CHECKED,
     note: "Real quotes vary a lot with driver age, record, postal code and coverage. Alberta's insurance system changes in 2027.",
   },
+  insuranceCoverage: {
+    value: { liability: 1035, healthLevy: 28, underinsured: 28, accidentBenefits: 141, collision: 411, comprehensive: 359 },
+    label: "Alberta average written premium by coverage ($/year)",
+    status: "sourced",
+    source: "Alberta Automobile Insurance Rate Board, Care-First Actuarial Costing (Oliver Wyman, March 2026), Table 5: policies written Jan–Jun 2025, full coverage $2,001",
+    url: "https://www.airbfordrivers.ca/wp-content/uploads/2026/06/2026-CareFirst-Reform-Costing.pdf",
+    checked: "2026-12-07",
+    note: "Liability mostly depends on the driver, so it is not scaled by car. Collision, comprehensive and accident benefits are scaled by the Insurance Bureau of Canada's claim-cost index for the model (How Cars Measure Up 2026; 100 = average).",
+  },
+  insuranceIbc: {
+    value: 100,
+    label: "IBC claim-cost indexes by model (100 = average)",
+    status: "sourced",
+    source: "Insurance Bureau of Canada, How Cars Measure Up 2026",
+    url: "https://assets.ibc.ca/f/339220/x/719a45ef28/hcmu_e_2026.xlsm",
+    checked: "2026-12-07",
+  },
   insuranceIncrease: { value: 0.03, label: "Yearly insurance increase", status: "estimate", source: "Fairdrive estimate (Alberta premiums rose 8.7% in 2025)", checked: CHECKED },
   winterPenaltyGas: {
     value: 0.15,

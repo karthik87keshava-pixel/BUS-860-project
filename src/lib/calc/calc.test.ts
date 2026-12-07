@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 import {
   SOURCES,
+  insuranceEstimate,
   blended,
   calculateColumn,
   energyCost,
@@ -323,6 +324,15 @@ describe("Phase 1 defaults", () => {
     expect(rebateReason(gasCar, "cash", "new", 30000, 0, 2026)).toBe("Not eligible: only electric and plug-in hybrid vehicles qualify.");
     expect(rebateReason(ev, "lease", "new", 45000, 6, 2026)).toBe("Not eligible: leases shorter than 12 months don't qualify.");
     expect(rebateReason(ev, "cash", "new", 45000, 0, 2026)).toBeNull();
+  });
+  it("builds insurance from Alberta's average premium per coverage and the model's IBC claim indexes", () => {
+    // 1,035 liability + 28 health levy + 28 underinsured motorist, then 141 AB, 411 collision, 359 comprehensive scaled
+    const avgCar = { ...gasCar, ins: { col: 100, comp: 100, ab: 100, basis: "x" } };
+    expect(insuranceEstimate(avgCar, 30000)).toBe(2000);
+    const crvHybrid = { ...gasCar, ins: { col: 171, comp: 145, ab: 98, basis: "x" } };
+    expect(insuranceEstimate(crvHybrid, 50000)).toBe(2450); // 1,091 + 138 + 703 + 521 = 2,453
+    const oldCrv = { ...gasCar, ins: { col: 59, comp: 38, ab: 104, basis: "x" } };
+    expect(insuranceEstimate(oldCrv, 8000)).toBe(1620); // 1,091 + 146.6 + 242.5 + 136.4 = 1,616.6
   });
   it("uses the carmaker's own freight when it is known", () => {
     expect(resolveColumn({ ...ev, freight: 2795 }, shared, "cash").freightPdi).toBe(2795);

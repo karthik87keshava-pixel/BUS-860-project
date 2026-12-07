@@ -293,9 +293,14 @@ export default function HowWeCalculate() {
             </tr>
             <tr className="border-b border-line align-top">
               <td className="py-2 pr-4">Insurance per year</td>
-              <td className="py-2 pr-4">Alberta average × (value ÷ $25,000)<sup>0.35</sup></td>
+              <td className="py-2 pr-4">
+                $1,091 (liability and levies) + $141 × injury index + $411 × collision index + $359 × comprehensive index, each index ÷ 100
+              </td>
               <td className="py-2">
-                Estimate built on the AIRB average above, × 1.25 for sports cars. Real quotes vary a lot with the driver; always use your own.
+                Alberta&rsquo;s average premium per coverage (AIRB, above), with the car-dependent parts scaled by the Insurance Bureau of Canada&rsquo;s
+                claim-cost index for that model and year (100 = average). A model with no IBC data yet (for example a brand-new EV) uses IBC&rsquo;s
+                average for the same power type and body style over the last five model years. A few rare models with no comparable data use Alberta
+                average × (value ÷ $25,000)<sup>0.35</sup>. Real quotes vary a lot with the driver; always use your own.
               </td>
             </tr>
             <tr className="border-b border-line align-top">
@@ -323,7 +328,7 @@ export default function HowWeCalculate() {
       <H2 id="limits">5. Limits</H2>
       <ul className="ml-6 list-disc space-y-1">
         <li>Prices marked &ldquo;estimate&rdquo; can be off by 10–20% for a given trim. Use your dealer quote.</li>
-        <li>Insurance depends mostly on the driver, not the car. Our figure is a starting point only.</li>
+        <li>Insurance depends mostly on the driver, not the car. Our figure is for an average Alberta driver with full coverage; it is a starting point only.</li>
         <li>Used prices depend on kilometres, condition and options; ours follow an average depreciation curve.</li>
         <li>Fuel and electricity prices change daily. Alberta&rsquo;s fuel tax was suspended from October 1, 2026, which may not last.</li>
         <li>Costs are not discounted for the time value of money; a dollar in year 5 counts the same as a dollar today.</li>
@@ -338,6 +343,7 @@ function showValue(d: Sourced<unknown>) {
   if (typeof v !== "number") {
     if (d.label.startsWith("Federal EV")) return "$5,000 EV / $2,500 PHEV";
     if (d.label.startsWith("Value kept")) return "78% after 1 yr, then 89%/yr";
+    if (d.label.startsWith("Alberta average written premium by coverage")) return "$1,035 liability, $411 collision, $359 comprehensive, $141 injury, $56 other";
     return "";
   }
   if (/\$\/L|\$\/kWh|\(\$\/kWh\)|\(\$\/L\)/.test(d.label)) return `$${v.toFixed(2)}`;

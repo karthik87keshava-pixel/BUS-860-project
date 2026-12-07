@@ -676,7 +676,26 @@ function buildSections(shared: SharedInputs, units: Units): Section[] {
           cell: (c) => <Total total={sum(c, "energy")} first={c.result.years[0]?.energy} />,
           text: (c) => money(sum(c, "energy")),
         },
-        { id: "insYear", label: "Insurance per year", tip: "Estimate: Alberta average premium ($1,903 in 2025) scaled by the car's value and class. Real quotes vary a lot — use your own.", cell: moneyEdit("insurancePerYear"), text: txt("insurancePerYear") },
+        {
+          id: "insYear",
+          label: "Insurance per year",
+          tip: "Estimate for an average Alberta driver with full coverage: Alberta's average premium for each coverage (AIRB, 2025), with collision, comprehensive and injury scaled by the Insurance Bureau of Canada's claim-cost index for this model. Your age, record, postal code and deductibles matter far more, so a real quote is best.",
+          cell: (c) => (
+            <div>
+              {moneyEdit("insurancePerYear")(c)}
+              {!("insurancePerYear" in c.overrides) && c.v.ins && (
+                <span className="mt-1 block text-xs text-muted">
+                  Average driver
+                  <InfoTip>
+                    Claim-cost indexes (100 = average): collision {c.v.ins.col}, comprehensive {c.v.ins.comp}, injury {c.v.ins.ab}. Source: {c.v.ins.basis}, How
+                    Cars Measure Up 2026.
+                  </InfoTip>
+                </span>
+              )}
+            </div>
+          ),
+          text: txt("insurancePerYear"),
+        },
         { id: "ins", label: "Insurance", cell: (c) => money(sum(c, "insurance")), text: (c) => money(sum(c, "insurance")) },
         { id: "mntRate", label: units === "km" ? "Maintenance per km" : "Maintenance per km (CAD)", tip: "Oil, brakes, filters and scheduled service. Electric cars need less.", cell: edit("maintenancePerKm", { prefix: "$", decimals: 3, min: 0 }), text: txt("maintenancePerKm") },
         { id: "mnt", label: "Maintenance", cell: (c) => money(sum(c, "maintenance")), text: (c) => money(sum(c, "maintenance")) },

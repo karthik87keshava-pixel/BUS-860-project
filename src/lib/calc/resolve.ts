@@ -45,12 +45,21 @@ export function retentionParams(v: VehicleFacts): { year1: number; yearly: numbe
 }
 
 /**
- * Rough insurance estimate: the Alberta average premium is for the average insured car (worth roughly $25,000),
+ * Insurance estimate. With IBC indexes for the model: Alberta's average premium for each coverage, with collision,
+ * comprehensive and accident benefits scaled by the model's IBC claim-cost index (liability stays at the average,
+ * because it mostly depends on the driver). Without them (a few rare models), the older rule below.
+ *
+ * Older rule: the Alberta average premium is for the average insured car (worth roughly $25,000),
  * so we scale it up or down with the car's value (to the power 0.35, so a car worth twice as much costs about 27% more
  * to insure) and by class. Real quotes vary a lot.
  */
 export const INSURANCE_REFERENCE_VALUE = 25000;
 export function insuranceEstimate(v: VehicleFacts, value: number): number {
+  if (v.ins) {
+    const c = SOURCES.insuranceCoverage.value;
+    const est = c.liability + c.healthLevy + c.underinsured + (c.accidentBenefits * v.ins.ab + c.collision * v.ins.col + c.comprehensive * v.ins.comp) / 100;
+    return Math.round(est / 10) * 10;
+  }
   const avg = SOURCES.insuranceAverage.value;
   const est = avg * Math.pow(Math.max(value, 3000) / INSURANCE_REFERENCE_VALUE, 0.35) * CLASS_FACTORS[v.classBucket].insurance;
   return Math.round(Math.min(9000, Math.max(1200, est)) / 10) * 10;
