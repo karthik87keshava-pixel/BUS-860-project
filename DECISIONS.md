@@ -134,3 +134,13 @@ Every assumption, data source and design choice, with the date. Sources for each
 - The player now sets the muted attribute iPhones look for before autoplay. If a phone still blocks autoplay (e.g. Low Power Mode), the still photos show instead of a black frame.
 - Touch tablets get the smaller clips. The film pauses when it is scrolled out of sight.
 - No calculations, sources or defaults changed.
+
+## 2026-12-07: Phase 1 (numbers), agreed by the team ("ok to proceed")
+
+- **Fine-tune boxes apply while you type.** Before, a number only counted after leaving the box or pressing Enter, so the headline and charts looked stuck.
+- **Electricity is entered in ¢/kWh, gas in $/L, with guards.** Typing "23" in the old $/kWh box meant $23/kWh and gave a $407,552 bill. Now a value under 2 in the ¢ box is read as dollars, and a gas price over 20 is read as cents, with a note under the box.
+- **Fuel defaults from Statistics Canada** (table 18-10-0001-01, Edmonton, October 2026): regular $1.555/L, premium $1.828/L, diesel $2.287/L (was $1.65). The source and month show under each box. Early-December pump prices in Edmonton are lower (about $1.21–1.31), so users should type today's price.
+- **Home charger:** $0 by default for plug-in hybrids (they charge overnight on a normal outlet); $2,000 for EVs. Both editable.
+- **$0 federal rebates now say why** (not electric, used, over $50,000, or lease too short).
+- **Official prices** from the carmakers' own Canadian sites, Alberta where the site asks: Toyota (294 trims), Honda (65), Acura (14), Mazda (127), Ford (73 trim starting prices). 222 fuel-rating rows now carry a trim menu with each trim's MSRP and the maker's own freight. Toyota adds a required block heater in Alberta; the price excludes it and the price note says so. Ford's configurator blocks automated access, so Ford shows each trim's starting price (cab, box and engine options can add more). Tesla, Ram and Jeep sites refuse automated requests; Hyundai, Kia, Subaru, Nissan, GM, VW and others still use estimates for now. Collectors: `npm run data:official`, then `npm run data:prices`.
+- **Insurance:** Alberta's average written premium per coverage (AIRB Care-First costing, Table 5, policies written Jan–Jun 2025: $1,035 liability, $28 health levy, $28 underinsured motorist, $141 injury, $411 collision, $359 comprehensive). Liability and levies stay flat; injury, collision and comprehensive are scaled by the Insurance Bureau of Canada's claim-cost index for that model and year (How Cars Measure Up 2026). New models with no IBC data use IBC's average for the same power type and body style. Example: 2013 CR-V $1,620/yr, 2026 CR-V Hybrid $2,450, 2026 Prologue $2,770, 2026 RAV4 plug-in $2,140.
