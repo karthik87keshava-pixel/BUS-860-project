@@ -45,6 +45,9 @@ for (const s of series) {
           // Toyota lists the drive in each model's key features ("Electronic On-Demand All-wheel Drive")
           drive: /all-wheel drive|\bAWD\b|\b4WD\b|4x4|four-wheel drive/i.test(m?.keyFeaturesFragmentPath?.keyFeatureEn?.html ?? "") || /4X4|AWD/.test(name) ? "AWD" : null,
           body: m?.bodyType ?? null,
+          // Toyota's own full name of this version, e.g. "Tacoma SR5 4x4 Double Cab 6ft" (used for menu labels)
+          desc: m?.modelDescriptionEn?.plaintext ?? null,
+          transmission: m?.transmission ?? null,
           engine: m?.engine ?? null,
           code: `${modelCode}-${pk.packageCode}`,
           msrp: Math.round(allIn - allFees - mandatory),

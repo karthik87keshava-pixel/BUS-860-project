@@ -36,6 +36,7 @@ export function trimName(key) {
     else if (UPPER.has(w)) out.push(w.toUpperCase());
     else if (w === "trailsport") out.push("TrailSport");
     else if (w === "type") out.push("Type");
+    else if (w === "mt") out.push("Manual");
     else out.push(w.charAt(0).toUpperCase() + w.slice(1));
   }
   return out.join(" ");
@@ -44,7 +45,8 @@ export function trimName(key) {
 const MODEL_NAMES = {
   civic_sedan: "Civic Sedan", civic_sedan_si: "Civic Si Sedan", civic_hatchback: "Civic Hatchback", civic_type_r: "Civic Type R",
   accord_sedan: "Accord", prelude: "Prelude", prologue: "Prologue", hr_v: "HR-V", "cr-v": "CR-V", passport: "Passport",
-  pilot: "Pilot", odyssey: "Odyssey", ridgeline: "Ridgeline",
+  pilot: "Pilot", odyssey: "Odyssey", ridgeline: "Ridgeline", integra: "Integra", integra_type_s: "Integra Type S", adx: "ADX", mdx: "MDX",
+  mdx_type_s: "MDX Type S", rdx: "RDX", tlx: "TLX", tlx_type_s: "TLX Type S", zdx: "ZDX", rsx: "RSX",
 };
 const modelName = (k) => MODEL_NAMES[k] ?? k.split(/[_-]/).map((w) => (w.length <= 3 ? w.toUpperCase() : w[0].toUpperCase() + w.slice(1))).join(" ");
 
@@ -67,7 +69,8 @@ async function brand({ make, letter, site, page }) {
           make,
           year,
           model: modelName(m.ModelKey),
-          trim: trimName(t.Key),
+          // a trim keyed like the model itself ("adx_123") is the base version
+          trim: t.Key.replace(/_\d+$/, "") === m.ModelKey ? "Base" : trimName(t.Key),
           package: null,
           transmission: x.Key.replace(/^\d+-/, ""),
           code: `${m.ModelKey}-${t.Key}-${x.Id}`,
@@ -84,4 +87,5 @@ async function brand({ make, letter, site, page }) {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   saveBrand("honda", await brand({ make: "Honda", letter: "H", site: "https://www.honda.ca/", page: "https://www.honda.ca/en/buildyourhonda" }));
+  saveBrand("acura", await brand({ make: "Acura", letter: "A", site: "https://www.acura.ca/", page: "https://www.acura.ca/en/buildyouracura" }));
 }

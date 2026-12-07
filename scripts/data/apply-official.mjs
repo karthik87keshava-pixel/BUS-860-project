@@ -11,7 +11,7 @@ import path from "node:path";
 
 const VEHICLES = path.resolve("src/data/vehicles.json");
 const OUT = path.resolve("scripts/data/official/out");
-const SOURCE_NAME = { Toyota: "Toyota Canada Build & Price", Honda: "Honda Canada Build & Price", Ford: "Ford Canada model pages" };
+const SOURCE_NAME = { Toyota: "Toyota Canada Build & Price", Honda: "Honda Canada Build & Price", Ford: "Ford Canada model pages", Acura: "Acura Canada Build & Price", Mazda: "Mazda Canada Build & Price" };
 
 const norm = (s) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
 const words = (s) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
@@ -52,8 +52,13 @@ for (const o of official) {
 /** Official trims of the right model for row v (before powertrain / drive / trim-name filters). */
 function sameModel(v, pool) {
   const fam = norm(v.family);
-  const model = words(v.model);
-  const candidates = pool.filter((o) => norm(o.model).startsWith(fam) || fam.startsWith(norm(o.model)));
+  const model = words(v.model).split(" ");
+  // Whole words only: "CX-50" is not "CX-5", "Mazda3 5-Door" is not "4-Door"
+  const fw = words(v.family);
+  const candidates = pool.filter((o) => {
+    const ow = words(o.model);
+    return ow === fw || ow.startsWith(`${fw} `) || fw.startsWith(`${ow} `) || norm(o.model) === fam;
+  });
   // Official model names can carry extra words ("Civic Hatchback", "RAV4 Plug-in Hybrid", "Civic Si Sedan").
   // Keep a model only if each extra word is in the row's own name, is a powertrain word, or matches the body.
   const PT = /^(plug|in|hybrid|electric|phev|ev)$/;
@@ -94,6 +99,13 @@ for (const rows of groups.values()) {
       }),
     );
   }
+  // Menu label: the carmaker's own version name when it has one ("CrewMax Limited L"), else the trim
+  const label = (o) => {
+    const d = (o.desc ?? "").replace(new RegExp(`^${o.model.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*`, "i"), "").trim();
+    if (!d) return o.trim;
+    // descriptions that only give cab, drive and gearbox ("4X4 Double Cab 6M") still need the trim name
+    return /^(4X[24]|AWD|FWD|RWD|2WD|4WD|Double|Access|Crew|CrewMax|Cab|\d+[MA]|\d+ ?ft|\s)+$/i.test(d) ? `${o.trim} ${d}` : d;
+  };
   // Drive, when the carmaker names it
   const driveOf = (o) => drive(`${o.trim} ${o.package ?? ""} ${o.drive ?? ""}`);
   for (const [v, list] of options) {
@@ -101,13 +113,17 @@ for (const rows of groups.values()) {
     const anyAwd = list.some((o) => driveOf(o) === "AWD/4WD");
     options.set(v, list.filter((o) => (driveOf(o) ?? (anyAwd && list.some((x) => x.trim === o.trim && driveOf(x)) ? "2WD" : null)) === null || (driveOf(o) ?? "2WD") === v.drive));
   }
+  // Performance versions are their own price class (see below)
+  const PERF = /\b(Type R|Type S|Raptor R|TRD Pro|GR(?! SPORT)\b|Nismo|NISMO|SRT|Hellcat|AMG|RS ?\d?|Z06|ZL1|SS|Shelby|Dark Horse|Trackhawk|V-Series|Blackwing)\b/;
   // Trim named in the row's own name
   const claimedTrims = new Set();
   const named = new Map();
   for (const [v, list] of options) {
     const m = norm(v.model.replace(new RegExp(v.family.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i"), " "));
     const key = (o) => norm(o.trim.replace(/\b(hybrid|plug-in|electric)\b/gi, ""));
-    const hits = list.filter((o) => key(o).length >= 2 && m.includes(key(o)));
+    // A performance row ("MDX Type S") also takes trims that carry that name ("Type S Ultra")
+    const pm = v.model.replace(new RegExp(v.family.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i"), " ").match(PERF);
+    const hits = list.filter((o) => (key(o).length >= 2 && m.includes(key(o))) || (pm && norm(o.trim).includes(norm(pm[0]))));
     // Keep each named trim unless its name sits inside a longer match ("TrailSport" wins over "Sport")
     const best = hits.filter((o) => !hits.some((h) => key(h) !== key(o) && key(h).includes(key(o))));
     if (best.length) {
@@ -116,7 +132,6 @@ for (const rows of groups.values()) {
     }
   }
   // Performance versions are their own price class: they only take an official trim that names them
-  const PERF = /\b(Type R|Raptor R|TRD Pro|GR(?! SPORT)\b|Nismo|NISMO|SRT|Hellcat|AMG|RS ?\d?|Z06|ZL1|SS|Shelby|Dark Horse|Trackhawk|V-Series|Blackwing)\b/;
   for (const [v, list] of options) {
     const perf = v.model.replace(new RegExp(v.family.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i"), " ").match(PERF);
     if (perf && !named.has(v)) continue;
@@ -126,7 +141,12 @@ for (const rows of groups.values()) {
     if (!final.length) continue;
     final = [...final].sort((a, b) => a.msrp - b.msrp);
     // Names shown in the trim menu; if two versions would share a name, add the drive or a number
-    const names = final.map((o) => [o.trim, o.package, driveOf(o) === "AWD/4WD" && final.some((x) => x !== o && x.trim === o.trim && !driveOf(x)) ? "AWD" : null].filter(Boolean).join(" · "));
+    let names = final.map((o) => [label(o), o.package && !norm(label(o)).includes(norm(o.package)) ? o.package : null, driveOf(o) === "AWD/4WD" && final.some((x) => x !== o && x.trim === o.trim && !driveOf(x)) ? "AWD" : null].filter(Boolean).join(" · "));
+    // Same name and same price (paint or wheel variants of one trim): keep one
+    const same = (a, b) => a.msrp === b.msrp && a.trim === b.trim && (a.package ?? "") === (b.package ?? "");
+    const keep = final.map((o, i) => final.findIndex((x) => same(x, o)) === i);
+    final = final.filter((_, i) => keep[i]);
+    names.splice(0, names.length, ...names.filter((_, i) => keep[i]));
     names.forEach((n, i) => {
       const same = names.filter((x) => x === n).length;
       if (same > 1) names[i] = `${n} (${names.slice(0, i + 1).filter((x) => x.startsWith(n)).length})`;
