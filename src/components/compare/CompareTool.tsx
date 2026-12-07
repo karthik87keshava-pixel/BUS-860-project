@@ -22,7 +22,6 @@ import { SharedPanel } from "./SharedPanel";
 type VehicleWithPhoto = Vehicle & { photo?: Photo | null };
 
 const DRAFT_KEY = "fairdrive-draft";
-const ASKED_KEY = "fairdrive-asked"; // the questionnaire opens by itself only once per browser
 const CURRENT_YEAR = 2026;
 
 export function CompareTool() {
@@ -70,20 +69,19 @@ export function CompareTool() {
       setLoaded(true);
     } else {
       let draft: ComparisonState | null = null;
-      let asked = false;
       try {
         draft = decodeState(localStorage.getItem(DRAFT_KEY));
-        asked = localStorage.getItem(ASKED_KEY) === "1";
       } catch {
         // storage blocked
       }
       if (draft) setState(draft);
-      // A new visitor: the questions come first, or right after the car typed on the home page is added
-      const fresh = !asked && !(draft && (draft.columns.length || Object.keys(draft.shared).length));
+      // Arriving from a "Compare" button (no share link in the address): the questions come first,
+      // pre-filled with any earlier answers, or right after the car typed on the home page is added.
+      // Reloads and share links carry ?s= and skip them.
       if (startQuery) {
         setAdding(true);
-        setAskAfterAdd(fresh);
-      } else if (fresh) setAsking(true);
+        setAskAfterAdd(true);
+      } else setAsking(true);
       setLoaded(true);
     }
     // only on first load
@@ -192,14 +190,7 @@ export function CompareTool() {
     }
   };
 
-  const closeQuestions = () => {
-    setAsking(false);
-    try {
-      localStorage.setItem(ASKED_KEY, "1");
-    } catch {
-      // ignore
-    }
-  };
+  const closeQuestions = () => setAsking(false);
   const applyAnswers = (patch: Partial<SharedInputs>, answers?: Answers) =>
     update((s) => {
       Object.assign(s.shared, patch);
