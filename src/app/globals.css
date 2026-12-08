@@ -356,6 +356,16 @@ input[type="range"] {
     display: inline-flex;
     align-items: center;
   }
+  /* The strip that stays at the top while scrolling keeps its original small size, so it does not cover more of the
+     screen than before. The full-size choices at the top of the page are the finger-sized ones. */
+  main .compact-head button:not(.tap-pad):not([role="switch"]) {
+    min-height: 0;
+    min-width: 0;
+  }
+  main .compact-head .text-xs {
+    font-size: 0.75rem;
+    line-height: 1rem;
+  }
 }
 
 /* A small round button (the "i" tips) keeps its look but can be tapped anywhere within 44 px of its centre */

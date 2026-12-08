@@ -3,6 +3,7 @@
 // On phones the columns scroll sideways (with snap) and the header scrolls with them.
 import { useEffect, useRef, useState } from "react";
 import {
+  SOURCES,
   blended,
   rebateReason,
   retention,
@@ -163,7 +164,7 @@ export function CompareGrid({
     <div className="print-full font-label">
       <div ref={sentinelRef} aria-hidden />
       {/* Sticky column headers */}
-      <div className="sticky top-0 z-30 border-b border-line bg-white print:static">
+      <div className={`sticky top-0 z-30 border-b border-line bg-white print:static ${compact ? "compact-head" : ""}`}>
         {/* Phones and tablets: buttons to move between columns (swiping works too) */}
         {cols.length > 0 && (
           <div className={`no-print mx-auto max-w-7xl items-center justify-between px-4 pt-2 text-xs text-muted sm:px-6 lg:hidden ${fit ? "hidden sm:flex" : "flex"}`}>
@@ -363,16 +364,14 @@ function ColumnHeader({ c, isLowest, basis, compact }: { c: Col; isLowest: boole
       </button>
       <div className={compact ? "hidden" : ""}>
       <div className="aspect-[16/10] max-h-[30vh] w-full overflow-hidden bg-soft print:aspect-[3/1]">
-        {v.photo && v.photo.match === "year" ? (
-          // A photo of another generation misleads more than it helps (a 2012 Corolla shown as today's hatchback),
-          // so only a photo of this model year is used; otherwise the outline.
+        {v.photo ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={v.photo.url} alt={v.photo.match === "year" ? `${v.year} ${v.make} ${v.family} (may not show this exact trim or colour)` : `${v.make} ${v.family} (photo of the model, may not show this year or trim)`} className="h-full w-full object-cover" loading="lazy" />
         ) : (
           <BodyOutline body={v.body} className="h-full w-full p-4" />
         )}
       </div>
-      {v.photo && v.photo.match === "year" ? (
+      {v.photo ? (
         <p className="mt-1 truncate text-[10px] leading-tight text-muted" title={`${v.photo.author}, ${v.photo.license}`}>
           {v.photo.match === "year" ? "Photo" : "Model photo, not this year"}:{" "}
           <a href={v.photo.pageUrl} target="_blank" rel="noreferrer" className="underline">
@@ -388,7 +387,7 @@ function ColumnHeader({ c, isLowest, basis, compact }: { c: Col; isLowest: boole
           )}
         </p>
       ) : (
-        <p className="mt-1 text-[10px] leading-tight text-muted">No free photo of this model year.</p>
+        <p className="mt-1 text-[10px] leading-tight text-muted">No free photo found for this model.</p>
       )}
       </div>
       {isLowest && !compact && <p className="eyebrow mt-4 text-accent" title={basis === "running" ? "Lowest running costs" : "Lowest net cost"}>Lowest cost</p>}
@@ -766,6 +765,8 @@ function RebateQuestion({ c, monthly }: { c: Col; monthly: boolean }) {
 // ---------- row definitions ----------
 
 function buildSections(shared: SharedInputs, units: Units): Section[] {
+  // the federal rebate amounts for the year the car is bought (they drop on January 1, 2027)
+  const evap = shared.currentYear >= 2027 ? SOURCES.evap.value.from2027 : SOURCES.evap.value;
   const is = (...p: Payment[]) => (c: Col) => p.includes(c.inputs.payment);
   const plugIn = (c: Col) => c.v.fuelType === "ev" || c.v.fuelType === "phev";
 
@@ -858,7 +859,7 @@ function buildSections(shared: SharedInputs, units: Units): Section[] {
         {
           id: "rebate",
           label: "Federal EV rebate",
-          tip: "Up to $5,000 for electric and $2,500 for plug-in hybrids bought or leased new in 2026, if the final price is $50,000 or less (no cap for Canadian-made) and the car is made in Canada or a free-trade partner country. One per person. Leases under 48 months get less. Check eligibility for your exact car.",
+          tip: `Up to ${money(evap.ev)} for electric and ${money(evap.phev)} for plug-in hybrids bought or leased new in ${shared.currentYear}, if the final price is ${money(SOURCES.evap.value.cap)} or less (no cap for Canadian-made) and the car is made in Canada or a free-trade partner country. One per person. Leases under 48 months get less. Check eligibility for your exact car.`,
           applies: plugIn,
           cell: (c) => {
             const why =

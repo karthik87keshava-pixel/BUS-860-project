@@ -5,11 +5,11 @@ import { compressToEncodedURIComponent } from "lz-string";
 import { calculateColumn, defaultShared, lowestCost, resolveColumn } from "./calc";
 import { displayName, shortNames } from "./names";
 import { findPhoto } from "./photos-server";
+import { currentYear } from "./site";
 import type { ComparisonState } from "./state";
 import { getVehicle } from "./vehicles-server";
 
 const EXAMPLE_IDS = ["pvCxDL6iDT", "kwtlmwV-YJ"]; // 2026 Mercedes-Benz G 550 SUV, 2026 Land Rover Defender 130 P500 (src/data/vehicles.json)
-const CURRENT_YEAR = 2026;
 
 export function exampleHref(): string {
   const state: ComparisonState = { v: 1, shared: {}, columns: EXAMPLE_IDS.map((vehicleId) => ({ vehicleId, payment: "loan", overrides: {} })) };
@@ -17,7 +17,7 @@ export function exampleHref(): string {
 }
 
 export async function exampleCards() {
-  const shared = defaultShared(CURRENT_YEAR);
+  const shared = defaultShared(currentYear());
   const vehicles = EXAMPLE_IDS.map((id) => getVehicle(id)).filter((v) => v !== undefined);
   const results = vehicles.map((v) => calculateColumn(v, shared, resolveColumn(v, shared, "loan")));
   const lowest = lowestCost(results);

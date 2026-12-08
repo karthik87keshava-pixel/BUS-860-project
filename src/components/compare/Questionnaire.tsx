@@ -4,6 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import type { SharedInputs } from "@/lib/calc";
 import { BUDGETS, CHARGING, DAYS, DISTANCE, REGIONS, TRAFFIC, type SharedPatch } from "@/lib/questionnaire";
 import type { Answers } from "@/lib/state";
+import { distance } from "@/lib/format";
+import { KM_PER_MI, useUnits } from "@/lib/units";
+
+// The distance choices in miles, for people who switched the site to miles (same choices, rounded)
+const DISTANCE_MI: Record<string, string> = { u20: "Under 12 miles", "20-50": "12 to 30 miles", "50-100": "30 to 60 miles", o100: "Over 60 miles" };
 
 type Step = "distance" | "days" | "traffic" | "years" | "region" | "charging" | "budget";
 
@@ -27,6 +32,8 @@ export function Questionnaire({
   apply: (patch: SharedPatch, answers?: Answers) => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const { units } = useUnits();
+  const mi = units !== "km";
   // "How many days a week" is skipped when the person gave their yearly distance, which already includes it
   const steps: Step[] = (["distance", "days", "traffic", "years", "region", "charging", "budget"] as Step[]).filter(
     (s) => (s !== "charging" || askCharging) && (s !== "days" || shared.kmMode === "daily"),
@@ -110,7 +117,7 @@ export function Questionnaire({
               {DISTANCE.map((o) => (
                 <Option
                   key={o.id}
-                  label={o.label}
+                  label={mi ? DISTANCE_MI[o.id] : o.label}
                   hint={o.hint}
                   selected={picked("kmPerDay") && shared.kmMode === "daily" && shared.kmPerDay === o.km}
                   onClick={() => choose({ kmMode: "daily", kmPerDay: o.km })}
@@ -121,19 +128,21 @@ export function Questionnaire({
               className="mt-4 flex flex-wrap items-end gap-2 text-sm"
               onSubmit={(e) => {
                 e.preventDefault();
-                const typed = yearly.replace(/[,\s]|km$/gi, "");
-                const n = Number(typed);
+                const typed = yearly.replace(/[,\s]|km$|mi$|miles$/gi, "");
+                const n = Number(typed) * (mi ? KM_PER_MI : 1); // kept in km inside the site
+                const example = mi ? "11000" : "18000";
+                const unit = mi ? "miles" : "km";
                 // Say what is wrong instead of ignoring it or quietly changing the number
-                if (!typed) return setYearlyError("Type your kilometres per year, like 18000, or pick an answer above.");
-                if (!Number.isFinite(n) || !/^\d+(\.\d+)?$/.test(typed)) return setYearlyError(`We couldn't read "${yearly.slice(0, 20)}". Type a number, like 18000.`);
-                if (n < 500) return setYearlyError("That is too low. The lowest we can use is 500 km a year.");
-                if (n > 200000) return setYearlyError("That is too high. The highest we can use is 200,000 km a year.");
+                if (!typed) return setYearlyError(`Type your ${mi ? "miles" : "kilometres"} per year, like ${example}, or pick an answer above.`);
+                if (!Number.isFinite(n) || !/^\d+(\.\d+)?$/.test(typed)) return setYearlyError(`We couldn't read "${yearly.slice(0, 20)}". Type a number, like ${example}.`);
+                if (n < 500) return setYearlyError(`That is too low. The lowest we can use is ${mi ? "300" : "500"} ${unit} a year.`);
+                if (n > 200000) return setYearlyError(`That is too high. The highest we can use is ${mi ? "124,000" : "200,000"} ${unit} a year.`);
                 setYearlyError("");
                 choose({ kmMode: "yearly", kmPerYear: n });
               }}
             >
               <label className="flex-1">
-                <span className="block text-muted">Or, if you know it: kilometres per year</span>
+                <span className="block text-muted">Or, if you know it: {mi ? "miles" : "kilometres"} per year</span>
                 <input
                   inputMode="numeric"
                   value={yearly}
@@ -143,7 +152,7 @@ export function Questionnaire({
                   }}
                   aria-invalid={!!yearlyError}
                   aria-describedby="yearly-error"
-                  placeholder="e.g. 18,000"
+                  placeholder={mi ? "e.g. 11,000" : "e.g. 18,000"}
                   className="mt-1 w-full rounded-sm border border-line-strong bg-white px-3 py-2.5"
                 />
               </label>
@@ -161,7 +170,7 @@ export function Questionnaire({
           <>
             <h2 id="q-title" className="title mt-10 text-3xl sm:text-4xl">How many days a week do you drive?</h2>
             <p className="prose-serif mt-3 italic text-muted">
-              At {Math.round(shared.kmPerDay)} km a day, 5 days a week is about {(Math.round(shared.kmPerDay) * 5 * 52).toLocaleString("en-CA")} km a year.
+              At {distance(shared.kmPerDay, units)} a day, 5 days a week is about {distance(Math.round(shared.kmPerDay) * 5 * 52, units)} a year.
             </p>
             <div className="mt-8 grid gap-2.5">
               {DAYS.map((o) => (

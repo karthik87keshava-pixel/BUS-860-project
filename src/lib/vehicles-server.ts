@@ -3,12 +3,13 @@
 import "server-only";
 import raw from "@/data/vehicles.json";
 import { defaultCondition, defaultShared, resolveColumn } from "./calc";
+import { fixClass } from "./class-fixes";
 import { closestWord, parseQuery, POPULAR } from "./search-query";
+import { currentYear } from "./site";
 import type { Vehicle } from "./vehicle-types";
 
-const CURRENT_YEAR = 2026; // same as the comparison page
-
-const vehicles = raw as unknown as Vehicle[];
+// NRCan files some crossovers under car classes; those are put back with the SUVs (see class-fixes.ts)
+const vehicles = (raw as unknown as Vehicle[]).map(fixClass);
 const byId = new Map(vehicles.map((v) => [v.id, v]));
 
 // Words we search in, e.g. ["2024","honda","civic","hatchback","2.0","l","4","cyl","cvt","hybrid"]
@@ -38,9 +39,23 @@ export interface SearchHit {
   used: boolean;
 }
 
-const today = defaultShared(CURRENT_YEAR);
+// Everything below that depends on today's date is rebuilt when the calendar year changes, so a long-running
+// server does not keep last year's "new" and "used" or last year's prices.
+let year = 0;
+let today = defaultShared(currentYear());
+let soldNew: boolean[] = [];
+const prices: number[] = []; // today's price per vehicle, worked out only when a search needs it
+function refreshYear() {
+  const y = currentYear();
+  if (y === year) return;
+  year = y;
+  today = defaultShared(y);
+  soldNew = vehicles.map((v) => defaultCondition(v, y) === "new");
+  prices.length = 0;
+}
 /** Today's price as the comparison would pre-fill it for a cash purchase. */
 function priceToday(v: Vehicle): { price: number; used: boolean } {
+  refreshYear();
   const c = resolveColumn(v, today, "cash");
   return { price: c.price, used: c.condition === "used" };
 }
@@ -60,11 +75,9 @@ const hit = (v: Vehicle): SearchHit => ({
 // ---------- search ----------
 const rank = new Map(POPULAR.map((k, i) => [k, i]));
 const rankOf = (v: Vehicle) => rank.get(`${v.make}|${v.family}`) ?? 1000;
-const soldNew = vehicles.map((v) => defaultCondition(v, CURRENT_YEAR) === "new");
 // Every word of four letters or more that appears in a vehicle name, with how many vehicles use it (for spelling slips)
 const known = new Map<string, number>();
 words.forEach((w) => new Set(w).forEach((x) => x.length >= 4 && !/\d/.test(x) && known.set(x, (known.get(x) ?? 0) + 1)));
-const prices: number[] = []; // today's price per vehicle, worked out only when a search needs it
 const priceAt = (i: number) => (prices[i] ??= priceToday(vehicles[i]).price);
 
 export interface SearchResult {
@@ -79,6 +92,7 @@ export interface SearchResult {
  * Common cars come first, then newest first.
  */
 export function searchVehicles(q: string, limit = 30, maxPrice?: number): SearchResult {
+  refreshYear();
   const p = parseQuery(q);
   const corrected: string[] = [];
   // "rav 4", "f 150", "cx 5": a short number or letter typed after a space belongs to the word before it when
@@ -117,7 +131,14 @@ export function searchVehicles(q: string, limit = 30, maxPrice?: number): Search
       ? priceAt(a) - priceAt(b) || rankOf(vehicles[a]) - rankOf(vehicles[b])
       : (mixAges ? Number(soldNew[b]) - Number(soldNew[a]) : 0) || rankOf(vehicles[a]) - rankOf(vehicles[b]) || vehicles[b].year - vehicles[a].year || vehicles[a].msrp - vehicles[b].msrp,
   );
-  return { results: found.slice(0, limit).map((i) => hit(vehicles[i])), total: found.length, corrected };
+  // A few vehicles appear twice in the source data with the same name, engine and price; show each once
+  const seen = new Set<string>();
+  const unique = found.filter((i) => {
+    const v = vehicles[i];
+    const key = `${v.year}|${v.make}|${v.model}|${v.version}|${v.msrp}`;
+    return seen.has(key) ? false : (seen.add(key), true);
+  });
+  return { results: unique.slice(0, limit).map((i) => hit(vehicles[i])), total: unique.length, corrected };
 }
 
 /** Options for the step-by-step pickers: Year → Make → Model (family) → Version. */

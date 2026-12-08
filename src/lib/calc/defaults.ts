@@ -214,7 +214,7 @@ export const SOURCES = {
 } satisfies Record<string, Sourced<unknown>>;
 
 /** The default shared inputs a new comparison starts with. */
-export function defaultShared(currentYear = 2026): SharedInputs {
+export function defaultShared(currentYear = new Date().getFullYear()): SharedInputs {
   return {
     kmMode: "daily",
     kmPerDay: SOURCES.kmPerDay.value,

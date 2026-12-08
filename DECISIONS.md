@@ -189,3 +189,18 @@ The remaining findings from the user review (numbers are the finding numbers in 
 - **Smaller (37, 41, 42).** A message at the four-car limit. The driving line and each car's spec line follow the Kilometres / Miles switch. "How we calculate" opens with a ten-line plain summary, and "Excess km charge ($/km)" shows $0.12 instead of 12%.
 - Tests: 65 pass. `npm run lint` and `npm run build` pass.
 - **Still open:** a shorter share link (needs a stored-link table); the questions are still asked in kilometres in miles mode; data outliers noted in the review (some 2027 SUVs classed as cars in `classBucket`, a few identical power ratings) were not touched.
+
+## User review fixes, round 3 (2026-12-07) — same branch, waiting for team approval
+
+Problems found while making rounds 1 and 2. **No change to the design, images or layout in this round**, and one earlier visual change is undone.
+
+- **The year is read from the calendar.** `currentYear()` in `src/lib/site.ts` replaces `2026` typed into the compare page, the vehicle search and the home example. On January 1, 2027 the federal EV rebate drops to $4,000 and 2026 models with a 2027 successor become used; before, the site would have kept the 2026 values until someone edited the code. Checked by running the site with the clock set to January 15, 2027 (the rebate question reads $4,000). The rebate tip in the breakdown now shows the amounts for that year.
+- **Crossovers NRCan files as cars are SUVs again** (`src/lib/class-fixes.ts`, applied when the vehicle list loads; `vehicles.json` is untouched, so a data refresh keeps the fix). 21 families (CR-V, HR-V, Trax, Kicks, Venue, Niro, IONIQ 5, EV6, Mustang Mach-E, GLA/GLB/GLC and others), plus any model whose name says "SUV". They are now found by searching "suv", drawn with the SUV outline when there is no photo, and get an SUV's tire and maintenance estimates (their totals rise by a few hundred dollars over five years).
+- **Exact duplicate rows are shown once** in search results (13 rows in the source data share a name, engine and price with another).
+- **Share links are about a third shorter** (`encodeState` writes short keys and leaves empty parts out; 329 → 223 characters of state for a three-car comparison). Links in the old form still open. A truly short link would need a stored-link table.
+- **Questions follow the Kilometres / Miles switch** (distance choices, the yearly box and its messages).
+- **No browser pop-up boxes.** Saving used `window.prompt` to ask for a name, which some phone and in-app browsers don't show, so the save silently did nothing there. It now saves under the cars' names and says so; renaming stays on "My comparisons". The copy-link fallback shows a message instead of a pop-up. Not tested with a real account (Supabase is not set up in the test copy).
+- **Phone header.** The strip that stays at the top while scrolling keeps its original size (147 px at 375 px wide; 142 px before the review fixes). Round 2's finger-sized buttons had made it 199 px. The full-size header at the top of the page keeps the larger buttons.
+- **Photos are back to how the team had them** (round 2 showed only photos of the exact model year). Review finding 36, "a 2012 Corolla shows today's hatchback", is therefore open again, by request: no change to images.
+- Tests: 71 pass. `npm run lint` and `npm run build` pass.
+- **Still open:** review finding 36 (above); a truly short share link; the home page example (G 550 against Defender) is unchanged; never tested: a real iPhone, a screen reader, sign-in and saved comparisons with a real account, the printed page.

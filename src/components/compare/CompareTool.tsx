@@ -6,6 +6,7 @@ import { calculateColumn, canLease, defaultShared, lowestCost, resolveColumn, ty
 import { displayName, shortNames } from "@/lib/names";
 import { decodeState, emptyState, encodeState, MAX_COLUMNS, type Answers, type ColumnState, type ComparisonState } from "@/lib/state";
 import { distance } from "@/lib/format";
+import { currentYear } from "@/lib/site";
 import { useUnits } from "@/lib/units";
 import { CHARGING, regionLabel, trafficLabel } from "@/lib/questionnaire";
 import { breakEvenLines, summarySentence } from "@/lib/summary";
@@ -25,7 +26,6 @@ type VehicleWithPhoto = Vehicle & { photo?: Photo | null };
 
 const DRAFT_KEY = "fairdrive-draft";
 const PREVIOUS_KEY = "fairdrive-draft-previous"; // the person's own comparison, kept when an example or shared link is opened over it
-const CURRENT_YEAR = 2026;
 
 export function CompareTool() {
   const params = useSearchParams();
@@ -143,7 +143,7 @@ export function CompareTool() {
       );
   }, [ids.join(","), vehicles]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const shared: SharedInputs = useMemo(() => ({ ...defaultShared(CURRENT_YEAR), ...state.shared }), [state.shared]);
+  const shared: SharedInputs = useMemo(() => ({ ...defaultShared(currentYear()), ...state.shared }), [state.shared]);
 
   const update = useCallback((fn: (s: ComparisonState) => ComparisonState) => setState((s) => fn(structuredClone(s))), []);
 
@@ -296,7 +296,8 @@ export function CompareTool() {
       await navigator.clipboard.writeText(url.toString());
       setMessage("Share link copied. Anyone with the link can open this comparison.");
     } catch {
-      window.prompt("Copy this link:", url.toString());
+      // No pop-up box: the link is already in the address bar
+      setMessage("We couldn't copy the link for you. Copy it from the address bar at the top of your browser.");
     }
   };
 
@@ -315,14 +316,14 @@ export function CompareTool() {
       const { error } = await sb.from("comparisons").update({ state, name: savedName || defaultName }).eq("id", savedId);
       setMessage(error ? `Couldn't save: ${error.message}` : "Saved.");
     } else {
-      const name = window.prompt("Name this comparison:", defaultName);
-      if (name === null) return;
-      const { data, error } = await sb.from("comparisons").insert({ state, name: name || defaultName }).select("id,name").single();
+      // Saved straight away under the cars' names. (It used to ask for a name in the browser's own pop-up box, which
+      // some phone browsers and in-app browsers don't show, so the save silently did nothing there.)
+      const { data, error } = await sb.from("comparisons").insert({ state, name: defaultName }).select("id,name").single();
       if (data) {
         setSavedId(data.id);
         setSavedName(data.name);
       }
-      setMessage(error ? `Couldn't save: ${error.message}` : "Saved to My comparisons.");
+      setMessage(error ? `Couldn't save: ${error.message}` : `Saved to My comparisons as “${defaultName}”. You can rename it there.`);
     }
   };
 
