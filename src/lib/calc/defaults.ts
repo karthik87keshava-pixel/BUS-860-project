@@ -183,6 +183,15 @@ export const SOURCES = {
     checked: CHECKED,
     note: "Leases of 48+ months get the full amount, shorter leases less (we use 75% / 50% / 25% for 36 / 24 / 12 months, from dealer guides). Alberta has no provincial EV rebate. Check eligibility for your exact car.",
   },
+  repairsGrowth: {
+    value: { fromAge: 5, perYear: 0.06, cap: 2.5 },
+    label: "Repairs rise as the car ages",
+    status: "estimate",
+    source: "Fairdrive estimate. Direction from Consumer Reports' member surveys: maintenance and repairs in years 6–10 cost several times what they do in years 1–5 (e.g. Toyota about $1,125 then $3,775)",
+    url: "https://www.kbb.com/car-news/consumer-reports-list-cheapest-car-brands-to-own",
+    checked: "2026-12-07",
+    note: "The yearly repairs reserve is the amount for a car up to 5 years old. After that it grows 6% for each year of age (about 1.6 times at 13 years old), up to 2.5 times. Consumer Reports only covers the first 10 years and combines maintenance with repairs, so the rate is our judgment; change the reserve if you know your car.",
+  },
   homeCharger: { value: 2000, label: "Home Level 2 charger, installed", status: "estimate", source: "Fairdrive estimate: charger about $700–$1,000 plus installation", checked: CHECKED },
   homeChargerPhev: {
     value: 0,

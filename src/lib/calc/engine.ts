@@ -119,6 +119,15 @@ export function tireCost(s: SharedInputs, c: ColumnInputs, kmYear: number, y: nu
   return start + (replacements(summerKm) + replacements(winterKm)) * c.tireSet;
 }
 
+/**
+ * Older cars need more repairs. The yearly reserve is for a car up to `fromAge` years old; after that it grows by a
+ * steady rate for each year of age, up to a cap. (Before, a car cost the same to repair at 21 years old as at 4.)
+ */
+export function repairsAgeFactor(age: number): number {
+  const { fromAge, perYear, cap } = SOURCES.repairsGrowth.value;
+  return age <= fromAge ? 1 : Math.min(cap, Math.pow(1 + perYear, age - fromAge));
+}
+
 export function runningYears(v: VehicleFacts, s: SharedInputs, c: ColumnInputs): YearRow[] {
   const km = kmPerYear(s);
   const rows: YearRow[] = [];
@@ -128,7 +137,7 @@ export function runningYears(v: VehicleFacts, s: SharedInputs, c: ColumnInputs):
     const insurance = c.insurancePerYear * Math.pow(1 + s.insuranceIncrease, y - 1);
     const maintenance = km * c.maintenancePerKm;
     const tires = tireCost(s, c, km, y);
-    const repairs = ageThisYear > c.warrantyYears ? c.repairsPerYear : 0;
+    const repairs = ageThisYear > c.warrantyYears ? c.repairsPerYear * repairsAgeFactor(ageThisYear) : 0;
     const registration = s.registrationPerYear + (v.fuelType === "ev" ? s.evAnnualTax : 0);
     const parking = s.parkingPerMonth * 12;
     const charger = y === 1 && s.homeCharging && (v.fuelType === "ev" || v.fuelType === "phev") ? c.homeChargerCost : 0;

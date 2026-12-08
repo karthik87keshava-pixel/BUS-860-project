@@ -161,7 +161,10 @@ export function CompareGrid({
   };
 
   return (
-    <div className="print-full font-label">
+    // overflow-anchor: when the sticky header shrinks, browsers that "anchor" the scroll position (Chrome, Edge,
+    // Firefox) jumped the page back by the height it lost, so the header and its Add button moved away from the
+    // pointer and a click on it missed. With anchoring off here the header collapses in place, as it already did in Safari.
+    <div className="print-full font-label [overflow-anchor:none]">
       <div ref={sentinelRef} aria-hidden />
       {/* Sticky column headers */}
       <div className={`sticky top-0 z-30 border-b border-line bg-white print:static ${compact ? "compact-head" : ""}`}>
@@ -995,7 +998,7 @@ function buildSections(shared: SharedInputs, units: Units): Section[] {
         { id: "winterSet", label: "Winter tires on rims (bought at start)", applies: () => shared.winterMonths > 0, cell: moneyEdit("winterTireSet"), text: txt("winterTireSet") },
         { id: "tireSet", label: "Replacement set of tires", cell: moneyEdit("tireSet"), text: txt("tireSet") },
         { id: "tires", label: "Tires", tip: "Winter set at the start, then each set is replaced when it reaches its tire life.", cell: (c) => money(sum(c, "tires")), text: (c) => money(sum(c, "tires")) },
-        { id: "repairsRate", label: "Repairs reserve per year after warranty", cell: moneyEdit("repairsPerYear"), text: txt("repairsPerYear") },
+        { id: "repairsRate", label: "Repairs reserve per year after warranty", tip: "Money set aside for things that break, for a car up to 5 years old. It grows 6% for each year of age after that (older cars need more repairs), up to 2.5 times.", cell: moneyEdit("repairsPerYear"), text: txt("repairsPerYear") },
         { id: "repairs", label: "Repairs", cell: (c) => money(sum(c, "repairs")), text: (c) => money(sum(c, "repairs")) },
         { id: "reg", label: "Registration (and Alberta EV tax)", cell: (c) => money(sum(c, "registration")), text: (c) => money(sum(c, "registration")) },
         { id: "parking", label: "Parking", applies: () => shared.parkingPerMonth > 0, cell: (c) => money(sum(c, "parking")), text: (c) => money(sum(c, "parking")) },

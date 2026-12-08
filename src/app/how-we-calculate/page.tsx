@@ -225,7 +225,9 @@ export default function HowWeCalculate() {
         <br />
         Tires: winter tires on rims at the start; each set wears only in its own season and is replaced every {SOURCES.tireLifeKm.value.toLocaleString("en-CA")} km.
         <br />
-        Repairs: a yearly reserve once the car is older than its {SOURCES.warrantyYears.value}-year basic warranty.
+        Repairs: a yearly reserve once the car is older than its {SOURCES.warrantyYears.value}-year basic warranty. The reserve is for a car up to{" "}
+        {SOURCES.repairsGrowth.value.fromAge} years old; after that it grows {pct(SOURCES.repairsGrowth.value.perYear)} for each year of age, up to{" "}
+        {SOURCES.repairsGrowth.value.cap} times, because older cars need more repairs.
       </Formula>
       <Formula title="Loan">
         Amount borrowed = price + fees + luxury tax + GST − rebate − down payment − trade-in. GST = 5% × (price + fees + luxury tax − trade-in).
@@ -387,6 +389,10 @@ export default function HowWeCalculate() {
         <li>Used prices depend on kilometres, condition and options; ours follow an average depreciation curve.</li>
         <li>Fuel and electricity prices change daily. Alberta&rsquo;s fuel tax was suspended from October 1, 2026, which may not last.</li>
         <li>Costs are not discounted for the time value of money; a dollar in year 5 counts the same as a dollar today.</li>
+        <li>
+          Each car is costed as if it did all your driving. In a two-car household, where an electric car might do the city trips and another car the
+          road trips, enter only the kilometres each car would really drive to compare them fairly.
+        </li>
         <li>Rebate eligibility depends on where the car was built and on its final price; confirm with the dealer.</li>
       </ul>
     </article>
@@ -399,6 +405,7 @@ function showValue(d: Sourced<unknown>) {
     if (d.label.startsWith("Federal EV")) return "$5,000 EV / $2,500 PHEV";
     if (d.label.startsWith("Value kept")) return "78% after 1 yr, then 89%/yr";
     if (d.label.startsWith("Lower resale")) return "−25% per extra 20,000 km a year, at most −40%";
+    if (d.label.startsWith("Repairs rise")) return "+6% per year of age after 5, at most 2.5×";
     if (d.label.startsWith("Alberta average written premium by coverage")) return "$1,035 liability, $411 collision, $359 comprehensive, $141 injury, $56 other";
     return "";
   }

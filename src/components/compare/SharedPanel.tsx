@@ -165,7 +165,7 @@ export function SharedPanel({
                 label={`Keep the car for ${shared.years} year${shared.years > 1 ? "s" : ""}`}
                 value={shared.years}
                 min={1}
-                max={10}
+                max={15}
                 step={1}
                 onChange={(v) => set("years", v)}
                 src={SOURCES.years}

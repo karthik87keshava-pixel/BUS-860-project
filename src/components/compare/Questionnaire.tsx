@@ -195,8 +195,8 @@ export function Questionnaire({
         {step === "years" && (
           <>
             <h2 id="q-title" className="title mt-10 text-3xl sm:text-4xl">How many years will you keep the car?</h2>
-            <div className="mt-8 grid grid-cols-3 gap-2.5">
-              {[1, 2, 3, 4, 5, 6, 7, 8, 10].map((y) => (
+            <div className="mt-8 grid grid-cols-4 gap-2.5">
+              {[1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 13, 15].map((y) => (
                 <button
                   key={y}
                   type="button"
@@ -205,7 +205,7 @@ export function Questionnaire({
                   className={`rounded-sm border px-2 py-4 text-center font-label text-3xl font-light transition hover:border-fg ${picked("years") && shared.years === y ? "border-accent bg-accent-soft" : "border-line-strong bg-white"}`}
                 >
                   {y}
-                  <span className="label mt-1 block text-[0.6rem] text-muted">{y === 5 ? "typical" : y === 1 ? "year" : y === 10 ? "or more" : "years"}</span>
+                  <span className="label mt-1 block text-[0.6rem] text-muted">{y === 5 ? "typical" : y === 1 ? "year" : "years"}</span>
                 </button>
               ))}
             </div>

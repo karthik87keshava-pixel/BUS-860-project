@@ -13,6 +13,7 @@ import {
   defaultShared,
   evapRebate,
   highKmFactor,
+  repairsAgeFactor,
   rebateReason,
   loanBalance,
   loanPayment,
@@ -399,5 +400,28 @@ describe("User review fixes (December 2026)", () => {
     const usual = calculateColumn(gasCar, shared, { ...baseColumn, payment: "cash" });
     const far = calculateColumn(gasCar, { ...shared, kmPerYear: 40000 }, { ...baseColumn, payment: "cash" });
     expect(far.resaleValue).toBeCloseTo(usual.resaleValue * 0.75, 4);
+  });
+  it("repairs rise as the car ages; a car up to 5 years old is unchanged", () => {
+    expect(repairsAgeFactor(3)).toBe(1);
+    expect(repairsAgeFactor(5)).toBe(1);
+    expect(repairsAgeFactor(13)).toBeCloseTo(Math.pow(1.06, 8), 6); // about 1.6 times at 13 years old
+    expect(repairsAgeFactor(40)).toBe(2.5); // never more than 2.5 times
+    // a new car kept 5 years: two years out of warranty at the plain reserve, as before
+    const fresh = calculateColumn(gasCar, shared, { ...baseColumn, payment: "cash" });
+    expect(fresh.years.map((y) => y.repairs)).toEqual([0, 0, 0, baseColumn.repairsPerYear, baseColumn.repairsPerYear]);
+    // a 13-year-old car kept 8 more years: every year costs more than the one before
+    const aged = calculateColumn(gasCar, { ...shared, years: 8 }, { ...baseColumn, payment: "cash", ageAtStart: 13 });
+    const r = aged.years.map((y) => y.repairs);
+    expect(r[0]).toBeCloseTo(baseColumn.repairsPerYear * Math.pow(1.06, 9), 4);
+    expect(r.every((x, i) => i === 0 || x > r[i - 1])).toBe(true);
+  });
+  it("a car can be kept for 15 years", () => {
+    const long = calculateColumn(gasCar, { ...shared, years: 15 }, { ...baseColumn, payment: "loan" });
+    expect(long.years).toHaveLength(15);
+    expect(long.cumulative).toHaveLength(15);
+    expect(long.cumulative[14]).toBeCloseTo(long.netCost, 4);
+    expect(long.loanBalanceAtEnd).toBe(0);
+    const leased = calculateColumn(gasCar, { ...shared, years: 15 }, { ...baseColumn, payment: "lease" });
+    expect(leased.netCost).toBeGreaterThan(long.netCost); // three leases in a row cost more than buying once and keeping it
   });
 });

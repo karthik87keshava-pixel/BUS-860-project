@@ -339,7 +339,9 @@ export function CompareTool() {
     });
 
   const short = shortNames(cols.map((c) => ({ v: c.v, payment: c.inputs.payment })));
-  const names = cols.map((c, i) => `${i + 1}. ${c.v.year} ${short[i]} (${c.inputs.payment})`);
+  // Short names already carry the year when two cars share a model, so it is not added twice ("2013 2013 Honda CR-V")
+  const withYear = (year: number, name: string) => (name.startsWith(`${year} `) ? name : `${year} ${name}`);
+  const names = cols.map((c, i) => `${i + 1}. ${withYear(c.v.year, short[i])} (${c.inputs.owned ? "already yours" : c.inputs.payment})`);
   const hasPlugIn = cols.some((c) => c.v.fuelType === "ev" || c.v.fuelType === "phev");
   const kmYear = Math.round(shared.kmMode === "yearly" ? shared.kmPerYear : shared.kmPerDay * shared.daysPerWeek * 52);
   const drivingLine = [
@@ -360,7 +362,7 @@ export function CompareTool() {
     const insurance = sum("insurance");
     const upkeep = sum("maintenance") + sum("repairs");
     return {
-      name: `${c.v.year} ${short[i]}`,
+      name: withYear(c.v.year, short[i]),
       total: r.netCost,
       parts: [r.ownershipCost - r.interestPaid - r.resaleValue, r.interestPaid, energy, insurance, upkeep, r.runningCost - energy - insurance - upkeep],
       note: r.priceExcluded
@@ -517,6 +519,13 @@ export function CompareTool() {
                 {changeLines.map((l) => (
                   <li key={l}>{l}</li>
                 ))}
+                {/* Each car is costed as if it did all the driving, which is not how a two-car household works */}
+                {hasPlugIn && cols.some((c) => c.v.fuelType !== "ev" && c.v.fuelType !== "phev") && (
+                  <li>
+                    Two cars at home? Each car here is costed as if it did all your driving. If the electric car would do the city trips and another car the
+                    road trips, enter only the kilometres each would really drive.
+                  </li>
+                )}
               </ul>
             </div>
           )}
