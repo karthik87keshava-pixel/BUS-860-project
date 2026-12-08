@@ -39,6 +39,9 @@ export function AddVehicle({
   const searchRef = useRef<HTMLInputElement>(null);
   const [q, setQ] = useState(initialQuery);
   const [hits, setHits] = useState<Hit[]>([]);
+  const [total, setTotal] = useState(0); // how many vehicles match in all
+  const [corrected, setCorrected] = useState<string[]>([]); // words read differently from how they were typed
+  const [shown, setShown] = useState(30); // "Show more" raises this
   const [searching, setSearching] = useState(false);
   const [years, setYears] = useState<number[]>([]);
   const [showOld, setShowOld] = useState(false);
@@ -49,9 +52,9 @@ export function AddVehicle({
   const [family, setFamily] = useState("");
   const [versions, setVersions] = useState<Hit[]>([]);
   const [picked, setPicked] = useState<Hit | null>(null);
-  const [payment, setPayment] = useState<Payment>(initialPayment);
+  // Nothing is chosen for the person: how they pay changes the answer by thousands, so they pick it themselves
+  const [payment, setPayment] = useState<Payment | null>(null);
   const [owned, setOwned] = useState(false); // "I already own it" (added as cash, with today's value instead of a purchase)
-  const [chosePayment, setChosePayment] = useState(false); // once the person picks a way to pay, we stop suggesting one
   const [max, setMax] = useState(budget ? String(budget) : "");
   useEffect(() => setMax(budget ? String(budget) : ""), [budget]);
   const maxNum = Number(max.replace(/[^0-9]/g, "")) || 0;
@@ -67,13 +70,10 @@ export function AddVehicle({
     if (!open && d.open) d.close();
   }, [open]);
 
-  // A model year no longer sold new can't be leased. For cars about ten years old or more, cash is the likelier way
-  // to pay, so it is suggested until the person chooses for themselves.
+  // A model year no longer sold new can't be leased, so that choice is cleared if it was made for another car
   const pick = (h: Hit | null) => {
     setPicked(h);
-    if (!h) return;
-    if (h.used && payment === "lease") setPayment("loan");
-    if (!chosePayment) setPayment(h.used && h.year <= new Date().getFullYear() - 10 ? "cash" : h.used && initialPayment === "lease" ? "loan" : initialPayment);
+    if (h?.used && payment === "lease") setPayment(null);
   };
 
   useEffect(() => {
@@ -85,17 +85,27 @@ export function AddVehicle({
   useEffect(() => {
     if (q.trim().length < 2) {
       setHits([]);
+      setTotal(0);
+      setCorrected([]);
       return;
     }
     setSearching(true);
     const t = setTimeout(() => {
-      fetch(`/api/vehicles/search?q=${encodeURIComponent(q)}${maxNum ? `&max=${maxNum}` : ""}`)
+      fetch(`/api/vehicles/search?q=${encodeURIComponent(q)}&limit=${shown}${maxNum ? `&max=${maxNum}` : ""}`)
         .then((r) => r.json())
-        .then((d) => setHits(d.results ?? []))
+        .then((d) => {
+          setHits(d.results ?? []);
+          setTotal(d.total ?? d.results?.length ?? 0);
+          setCorrected(d.corrected ?? []);
+        })
         .finally(() => setSearching(false));
     }, 200);
     return () => clearTimeout(t);
-  }, [q, maxNum]);
+  }, [q, maxNum, shown]);
+
+  // Two results can share a name and differ only in engine or fuel; those get the difference added to the name
+  const nameOf = (h: Hit) => `${h.year} ${h.make} ${displayModel(h.model, h.make)}`;
+  const repeated = new Set(hits.map(nameOf).filter((n, i, all) => all.indexOf(n) !== i));
 
   const chooseYear = (y: number | "") => {
     setYear(y);
@@ -132,13 +142,14 @@ export function AddVehicle({
     onClose();
   };
   const add = () => {
-    if (!picked) return;
-    onAdd(picked.id, owned ? "cash" : payment, owned);
+    if (!picked || (!payment && !owned)) return;
+    onAdd(picked.id, owned ? "cash" : (payment ?? initialPayment), owned);
     setQ("");
     setHits([]);
     setPicked(null);
     setOwned(false);
-    setChosePayment(false);
+    setPayment(null);
+    setShown(30);
   };
 
   const shownYears = showOld ? years : years.filter((y) => y >= 2015);
@@ -170,9 +181,12 @@ export function AddVehicle({
             ref={searchRef}
             autoFocus
             type="search"
-            placeholder='Try "2024 civic hybrid", "2026 f-150" or "model y"'
+            placeholder='Try "civic", "f-150", "minivan" or "used suv under 30000"'
             value={q}
-            onChange={(e) => setQ(e.target.value)}
+            onChange={(e) => {
+              setQ(e.target.value);
+              setShown(30);
+            }}
             className="mt-2 w-full rounded-lg border border-line px-4 py-3 text-base outline-none focus:border-accent"
           />
           <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
@@ -197,12 +211,24 @@ export function AddVehicle({
             )}
             <span className="w-full text-xs text-muted">Uses today&apos;s price: the MSRP for new cars, our used-price estimate for older years.</span>
           </div>
+          {q.trim().length >= 2 && hits.length > 0 && (
+            <p className="mt-3 text-sm text-muted" aria-live="polite">
+              {corrected.length > 0 && (
+                <>
+                  Showing cars for <strong className="font-medium text-fg">{corrected.join(", ")}</strong>.{" "}
+                </>
+              )}
+              {total === 1 ? "1 car matches." : `${total.toLocaleString("en-CA")} cars match, the most common first.`}
+            </p>
+          )}
           {q.trim().length >= 2 && (
             <ul className="mt-2 max-h-72 overflow-y-auto rounded-lg border border-line" aria-live="polite">
               {searching && hits.length === 0 && <li className="px-4 py-3 text-sm text-muted">Searching…</li>}
               {!searching && hits.length === 0 && (
                 <li className="px-4 py-3 text-sm text-muted">
-                  {maxNum ? `No matches up to ${money(maxNum)}. Try fewer words or a higher limit.` : "No matches. Try fewer words."}
+                  {maxNum
+                    ? `We couldn't find that car up to ${money(maxNum)}. Check the spelling, raise the limit, or pick the year, make and model from the lists below.`
+                    : "We couldn't find that car. Check the spelling, try just the model name (like “Civic”), or pick the year, make and model from the lists below."}
                 </li>
               )}
               {hits.map((h) => (
@@ -214,7 +240,8 @@ export function AddVehicle({
                   >
                     <span>
                       <span className="font-medium">
-                        {h.year} {h.make} {displayModel(h.model, h.make)}
+                        {nameOf(h)}
+                        {repeated.has(nameOf(h)) && <span className="font-normal text-muted"> · {specLine(h as Pick<Vehicle, "fuelType" | "version">).split(" · ").slice(0, 2).join(", ")}</span>}
                       </span>
                       <span className="block text-xs text-muted">{specLine(h as Pick<Vehicle, "fuelType" | "version">)}</span>
                     </span>
@@ -225,6 +252,13 @@ export function AddVehicle({
                   </button>
                 </li>
               ))}
+              {hits.length < total && (
+                <li>
+                  <button type="button" onClick={() => setShown(shown + 30)} className="min-h-11 w-full px-4 py-3 text-left text-sm font-medium text-accent underline underline-offset-2 hover:bg-soft">
+                    Show {Math.min(30, total - hits.length)} more ({(total - hits.length).toLocaleString("en-CA")} not shown)
+                  </button>
+                </li>
+              )}
             </ul>
           )}
 
@@ -285,7 +319,8 @@ export function AddVehicle({
             <p className="mb-3 text-sm text-muted">Pick a vehicle above.</p>
           )}
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <fieldset className="flex flex-wrap gap-2" aria-label="How you will pay">
+            <fieldset className="flex flex-wrap items-center gap-2">
+              <legend className="mb-2 text-sm font-semibold">How will you pay?</legend>
               {(["loan", "lease", "cash"] as const)
                 .filter((p) => p !== "lease" || !picked?.used)
                 .map((p) => (
@@ -301,7 +336,6 @@ export function AddVehicle({
                       onChange={() => {
                         setPayment(p);
                         setOwned(false);
-                        setChosePayment(true);
                       }}
                       className="sr-only"
                     />
@@ -316,7 +350,6 @@ export function AddVehicle({
                   checked={owned}
                   onChange={() => {
                     setOwned(true);
-                    setChosePayment(true);
                   }}
                   className="sr-only"
                 />
@@ -325,11 +358,11 @@ export function AddVehicle({
             </fieldset>
             <button
               type="button"
-              disabled={!picked}
+              disabled={!picked || (!payment && !owned)}
               onClick={add}
               className="rounded-full bg-accent px-6 py-2.5 text-sm font-medium text-on-accent disabled:cursor-not-allowed disabled:opacity-40"
             >
-              Add to comparison
+              {picked && !payment && !owned ? "Choose how you will pay" : "Add to comparison"}
             </button>
           </div>
         </div>

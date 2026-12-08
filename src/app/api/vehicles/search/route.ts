@@ -5,5 +5,6 @@ export function GET(req: Request) {
   const params = new URL(req.url).searchParams;
   const q = params.get("q") ?? "";
   const max = Number(params.get("max"));
-  return NextResponse.json({ results: searchVehicles(q.slice(0, 100), 30, Number.isFinite(max) && max > 0 ? max : undefined) });
+  const limit = Math.min(120, Math.max(1, Number(params.get("limit")) || 30)); // "Show more" asks for the next 30
+  return NextResponse.json(searchVehicles(q.slice(0, 100), limit, Number.isFinite(max) && max > 0 ? max : undefined));
 }

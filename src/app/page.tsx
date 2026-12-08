@@ -108,6 +108,9 @@ export default async function Home() {
           <p className="prose-serif mx-auto mt-6 max-w-xl text-muted">
             Type the car you&rsquo;re thinking about. We&rsquo;ll add up everything it costs to own in Alberta. No account needed.
           </p>
+          <p className="mx-auto mt-3 max-w-xl text-sm text-muted">
+            Made by a University of Alberta EMBA class team. We don&rsquo;t sell cars, loans or insurance, and no car maker or dealer pays us.
+          </p>
           <div className="flex justify-center">
             <HomeSearch />
           </div>

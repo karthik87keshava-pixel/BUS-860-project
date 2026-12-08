@@ -194,6 +194,14 @@ export const SOURCES = {
   },
   tireLifeKm: { value: 60000, label: "Tire life (km)", status: "estimate", source: "Fairdrive estimate", checked: CHECKED },
   warrantyYears: { value: 3, label: "Basic warranty (years)", status: "estimate", source: "Most makers: 3 years / 60,000 km bumper-to-bumper", checked: CHECKED },
+  highKmResale: {
+    value: { typicalKm: 20000, cutPerDoubling: 0.25, floor: 0.6 },
+    label: "Lower resale for high distance",
+    status: "estimate",
+    source: "Fairdrive estimate, in line with Canadian Black Book and dealer guidance that high-kilometre cars sell for noticeably less",
+    checked: "2026-12-07",
+    note: "Up to 20,000 km a year nothing changes. Above that, resale falls by 25% for each extra 20,000 km a year (so 30,000 km a year is 12.5% less), never by more than 40%. For a used car only the years you own it count. Added after the December 2026 user review; the size of the cut is our judgment.",
+  },
   retention: {
     value: { year1: 0.78, yearly: 0.89, after5: 0.03 },
     label: "Value kept over time",

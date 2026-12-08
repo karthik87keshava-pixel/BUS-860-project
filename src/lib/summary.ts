@@ -40,18 +40,25 @@ function dealNotes(cars: SummaryCar[]): string {
   return text;
 }
 
+/**
+ * Two cars closer than this share of the cheaper one's cost are "too close to call": estimated prices alone can be
+ * off by 10 to 20%, so a gap this small could go either way.
+ */
+export const TOO_CLOSE = 0.03;
+
 export function summarySentence(cars: SummaryCar[], years: number, basis: "net" | "running", monthly = false): string {
   if (!cars.length) return "";
   const period = `${years} year${years > 1 ? "s" : ""}`;
-  // "Per month" view: the same gaps, spread over the months, so the sentence matches the numbers below it
-  const amount = (x: number) => (monthly ? `${money(x / (years * 12))} a month` : money(x));
+  // The sentence gives round figures ("about $23,100"): these are estimates, and the exact numbers are in the table.
+  // "Per month" view: the same gaps, spread over the months, so the sentence matches the numbers below it.
+  const amount = (x: number) => (monthly ? `about ${money(Math.round(x / (years * 12) / 10) * 10)} a month` : `about ${money(Math.round(x / 100) * 100)}`);
   const over = monthly ? "" : ` over ${period}`;
   if (cars.length === 1) {
     const c = cars[0];
     return (
       (c.result.priceExcluded
-        ? `Over ${period}, the ${c.fullName} costs ${money(c.result.netCost)} to run, or ${money(c.result.perMonth)} a month (purchase price not included).`
-        : `Over ${period}, the ${c.fullName} costs ${money(c.result.netCost)} after resale, or ${money(c.result.perMonth)} a month.`) + dealNotes(cars)
+        ? `Over ${period}, the ${c.fullName} costs about ${money(Math.round(c.result.netCost / 100) * 100)} to run, or about ${money(Math.round(c.result.perMonth / 10) * 10)} a month (purchase price not included).`
+        : `Over ${period}, the ${c.fullName} costs about ${money(Math.round(c.result.netCost / 100) * 100)} after resale, or about ${money(Math.round(c.result.perMonth / 10) * 10)} a month.`) + dealNotes(cars)
     );
   }
 
@@ -64,9 +71,12 @@ export function summarySentence(cars: SummaryCar[], years: number, basis: "net" 
     return `A cash purchase price is left out, so this compares running costs only: the ${best.fullName} costs ${amount(saving)} less to run${over} than the ${next.shortName}.`;
   }
 
+  const tooClose = saving < TOO_CLOSE * Math.max(1, value(best));
   let text =
-    saving < 1
+    saving < 50
       ? `The ${best.fullName} and the ${next.shortName} cost about the same over ${period}.`
+      : tooClose
+        ? `Too close to call: the ${best.fullName} comes out ${amount(saving)} cheaper${over} than the ${next.shortName}, and a gap that small is within the margin of these estimates.`
       : `The ${best.fullName} saves you ${amount(saving)}${over} compared with the ${next.shortName}${cars.length > 2 ? `, the next cheapest of your ${cars.length} cars` : ""}.`;
 
   // Is another car cheaper to run but dearer overall? Explain why, using the biggest differences.

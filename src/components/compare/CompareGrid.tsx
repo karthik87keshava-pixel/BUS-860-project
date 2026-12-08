@@ -14,7 +14,7 @@ import {
 } from "@/lib/calc";
 import { electricUse, fuelUse, int, money, pct, perDistance } from "@/lib/format";
 import { monthlyMoney } from "@/lib/monthly";
-import { displayName, shortNames, specLine } from "@/lib/names";
+import { displayName, shortNames, specInUnits, specLine } from "@/lib/names";
 import { MAX_COLUMNS } from "@/lib/state";
 import { KM_PER_MI, useUnits, type Units } from "@/lib/units";
 import type { Photo, Vehicle } from "@/lib/vehicle-types";
@@ -216,6 +216,12 @@ export function CompareGrid({
         </div>
       </div>
 
+      {cols.length >= MAX_COLUMNS && (
+        <p className="no-print mx-auto max-w-7xl px-4 pt-4 text-sm text-muted sm:px-6" role="status">
+          Four cars is the most you can compare at once. Remove one (the × beside its name) to add another.
+        </p>
+      )}
+      {!fit && cols.length > 0 && <PhoneCards cols={cols} units={units} years={years} lowest={lowest} monthly={monthly} winterMonths={shared.winterMonths} />}
       <div ref={bodyRef} className="no-scrollbar mx-auto max-w-7xl snap-x snap-proximity overflow-x-auto px-4 sm:px-6 lg:snap-none print:overflow-visible">
         {cols.length === 0 ? (
           <p className="py-16 text-center text-muted">Your comparison is empty. Use “Add vehicle” to start.</p>
@@ -233,7 +239,8 @@ export function CompareGrid({
                 ))}
               </div>
             </div>
-            <SummaryRows cols={cols} gridClass={gridClass} gridStyle={gridStyle} units={units} years={years} lowest={lowest} monthly={monthly} addCell={addCell} />
+            {/* Three or four cars on a phone are shown as stacked cards above instead (see PhoneCards) */}
+            <SummaryRows cols={cols} gridClass={gridClass} gridStyle={gridStyle} units={units} years={years} lowest={lowest} monthly={monthly} addCell={addCell} winterMonths={shared.winterMonths} className={fit ? "" : "hidden sm:block"} />
             {controls && <div className="no-print sticky left-0 flex w-[calc(100vw-2rem)] flex-wrap items-center gap-x-8 gap-y-3 border-t border-line-strong py-5 sm:w-auto">{controls}</div>}
             <div className="no-print sticky left-0 w-[calc(100vw-2rem)] border-t border-line-strong py-5 sm:w-auto">
               <button
@@ -250,8 +257,8 @@ export function CompareGrid({
             <div id="full-breakdown" className={details ? "" : "hidden print:block"}>
             <div className="no-print sticky left-0 flex w-[calc(100vw-2rem)] flex-wrap items-center justify-between gap-3 border-t border-line py-4 sm:w-auto">
               <p className="text-xs text-muted">
-                <span className="mr-1 inline-block rounded-sm border border-line-strong bg-white px-1.5 align-middle">$ 0</span> boxes are numbers you can change; plain
-                numbers are calculated.
+                Tap a boxed number, like <span className="mx-1 inline-block rounded-sm border border-line-strong bg-white px-1.5 align-middle">$ 0</span>, to change it. Plain
+                numbers are worked out for you.
                 {cols.length > 1 && (
                   <>
                     {" "}
@@ -342,6 +349,7 @@ function GridRow({
 
 function ColumnHeader({ c, isLowest, basis, compact }: { c: Col; isLowest: boolean; basis?: "net" | "running"; compact: boolean }) {
   const { v } = c;
+  const { units } = useUnits();
   const name = displayName(v);
   return (
     <div className={`relative min-w-0 snap-start px-2 sm:px-3 ${compact ? "py-2" : "pb-6 pt-6"}`}>
@@ -355,14 +363,16 @@ function ColumnHeader({ c, isLowest, basis, compact }: { c: Col; isLowest: boole
       </button>
       <div className={compact ? "hidden" : ""}>
       <div className="aspect-[16/10] max-h-[30vh] w-full overflow-hidden bg-soft print:aspect-[3/1]">
-        {v.photo ? (
+        {v.photo && v.photo.match === "year" ? (
+          // A photo of another generation misleads more than it helps (a 2012 Corolla shown as today's hatchback),
+          // so only a photo of this model year is used; otherwise the outline.
           // eslint-disable-next-line @next/next/no-img-element
           <img src={v.photo.url} alt={v.photo.match === "year" ? `${v.year} ${v.make} ${v.family} (may not show this exact trim or colour)` : `${v.make} ${v.family} (photo of the model, may not show this year or trim)`} className="h-full w-full object-cover" loading="lazy" />
         ) : (
           <BodyOutline body={v.body} className="h-full w-full p-4" />
         )}
       </div>
-      {v.photo ? (
+      {v.photo && v.photo.match === "year" ? (
         <p className="mt-1 truncate text-[10px] leading-tight text-muted" title={`${v.photo.author}, ${v.photo.license}`}>
           {v.photo.match === "year" ? "Photo" : "Model photo, not this year"}:{" "}
           <a href={v.photo.pageUrl} target="_blank" rel="noreferrer" className="underline">
@@ -378,7 +388,7 @@ function ColumnHeader({ c, isLowest, basis, compact }: { c: Col; isLowest: boole
           )}
         </p>
       ) : (
-        <p className="mt-1 text-[10px] leading-tight text-muted">No free photo found for this model.</p>
+        <p className="mt-1 text-[10px] leading-tight text-muted">No free photo of this model year.</p>
       )}
       </div>
       {isLowest && !compact && <p className="eyebrow mt-4 text-accent" title={basis === "running" ? "Lowest running costs" : "Lowest net cost"}>Lowest cost</p>}
@@ -386,7 +396,7 @@ function ColumnHeader({ c, isLowest, basis, compact }: { c: Col; isLowest: boole
         {name}
       </h2>
       <p className={`prose-serif mt-1 text-xs italic text-muted ${compact ? "hidden" : ""}`}>
-        {specLine(v)}
+        {specInUnits(specLine(v), units)}
       </p>
       {v.ratingSource === "EPA" && (
         <p className={`text-[11px] text-muted ${compact ? "hidden" : ""}`}>
@@ -397,7 +407,8 @@ function ColumnHeader({ c, isLowest, basis, compact }: { c: Col; isLowest: boole
       <p className={`text-[13px] ${compact ? "hidden" : ""} ${priceTag(c).verified ? "font-medium text-accent" : "text-muted"}`}>
         {priceTag(c).text}: <span className="font-medium text-fg">{money(c.inputs.price)}</span>
       </p>
-      <div className={`flex flex-wrap items-center gap-2 ${compact ? "mt-1" : "mt-4"}`}>
+      {/* In the shrunken header the × sits at the top right, so the choices keep clear of it */}
+      <div className={`flex flex-wrap items-center gap-2 ${compact ? "mt-1 pr-9" : "mt-4"}`}>
         <div className="inline-flex rounded-full border border-line p-0.5 text-xs" role="group" aria-label={`Payment option for ${name}`}>
           {/* A model year no longer sold new can't be leased, so the choice isn't offered */}
           {(["loan", "lease", "cash"] as const).filter((p) => p !== "lease" || c.canLease).map((p) => (
@@ -450,25 +461,41 @@ function ColumnHeader({ c, isLowest, basis, compact }: { c: Col; isLowest: boole
   );
 }
 
-function SummaryRows({
-  cols,
-  gridClass,
-  gridStyle,
-  units,
-  years,
-  lowest,
-  monthly,
-  addCell,
-}: {
-  monthly: boolean;
-  addCell: string;
+interface SummaryArgs {
   cols: Col[];
-  gridClass: string;
-  gridStyle: React.CSSProperties;
   units: Units;
   years: number;
   lowest: { index: number; basis: "net" | "running" } | null;
-}) {
+  monthly: boolean;
+  winterMonths: number;
+}
+interface SummaryRow {
+  label: string;
+  val: (c: Col) => React.ReactNode;
+}
+
+/** A number in the summary that the person can change in place (the same inputs as the full breakdown). */
+function DealField({ c, k, label, ...opts }: { c: Col; k: keyof ColumnInputs; label: string } & Partial<Parameters<typeof NumberField>[0]>) {
+  return (
+    <span className="flex items-center justify-between gap-3 text-[13px]">
+      <span className="text-muted">{label}</span>
+      <NumberField
+        label={`${label}, ${displayName(c.v)}`}
+        value={c.inputs[k] as number}
+        changed={k in c.overrides}
+        onChange={(v) => c.setOverride(k, v as never)}
+        onReset={() => c.resetOverride(k)}
+        {...opts}
+      />
+    </span>
+  );
+}
+
+/**
+ * The key numbers for each car, in the order a buyer asks about them: what it costs, what is paid and what comes back,
+ * the payment, the deal behind it, and the regular monthly money. Used by the side-by-side table and by the phone cards.
+ */
+function summaryRows({ cols, units, years, lowest, monthly, winterMonths }: SummaryArgs): SummaryRow[] {
   const names = shortNames(cols.map((c) => ({ v: c.v, payment: c.inputs.payment })));
   // Older links can leave a cash price out; then every column is shown on running costs, so one row never mixes two bases
   const running = cols.some((c) => c.result.priceExcluded);
@@ -479,7 +506,9 @@ function SummaryRows({
   // An electric car waiting for the home-charging answer shows no numbers at all
   const wait = (c: Col, node: React.ReactNode) => (c.pending ? <span className="text-muted">—</span> : node);
   const small = "mt-1 block text-[13px] font-normal leading-snug text-muted";
-  const rows: { label: string; val: (c: Col) => React.ReactNode }[] = [
+  const plugIn = (c: Col) => c.v.fuelType === "ev" || c.v.fuelType === "phev";
+  const money5 = { prefix: "$", min: 0, max: 20_000_000, step: 100 };
+  return [
     {
       label: running ? (monthly ? "Running costs per month" : `Running costs over ${period}`) : monthly ? "Your real cost per month" : `Your real cost over ${period}`,
       val: (c) =>
@@ -493,14 +522,14 @@ function SummaryRows({
             ) : c.result.owned ? (
               <span className="prose-serif mt-2 block text-[13px] font-normal italic text-muted">already yours: running costs plus the value the car loses</span>
             ) : c.result.resaleValue ? (
-              <span className="prose-serif mt-2 block text-[13px] font-normal italic text-muted">after selling the car at the end</span>
+              <span className="prose-serif mt-2 block text-[13px] font-normal italic text-muted">what you pay, less what you get back when you sell</span>
             ) : (
               <span className="mt-1 block text-[13px] font-normal text-muted">No resale: a leased car is handed back</span>
             )}
             {best === c && (
               <ul className="mt-2 space-y-0.5 text-[13px] text-accent">
                 {cols.map((o, j) =>
-                  o === c ? null : (
+                  o === c || o.pending ? null : (
                     <li key={o.key}>
                       {money(per(c, metric(o) - metric(c)))} less {monthly ? "a month " : ""}{running ? "to run " : ""}than {names[j]}
                     </li>
@@ -508,10 +537,49 @@ function SummaryRows({
                 )}
               </ul>
             )}
+            {/* Cold weather matters most for electric cars, so it is said on the result, not only in the settings */}
+            {plugIn(c) && winterMonths > 0 && (
+              <span className={small}>
+                Winter is counted: about 35% more electricity per km in the {winterMonths} cold months, so expect noticeably less range on a charge then.
+              </span>
+            )}
             {!running && c.rebateOtherNet !== undefined && <RebateQuestion c={c} monthly={monthly} />}
           </>
         ),
     },
+    // Money out, money back, then the cost above: the three figures side by side with equal weight
+    ...(running
+      ? []
+      : [
+          {
+            label: `Money you pay over ${period}`,
+            // a car you already own is not paid for again: only its running costs leave your account
+            val: (c: Col) => wait(c, <span className="font-medium">{money(c.result.totalCost - (c.result.owned ? c.result.price : 0))}</span>),
+          },
+          {
+            label: "Money you get back when you sell",
+            val: (c: Col) =>
+              wait(
+                c,
+                c.inputs.payment === "lease" ? (
+                  <>
+                    <span className="font-medium">$0</span>
+                    <span className={small}>a leased car is handed back</span>
+                  </>
+                ) : c.result.owned ? (
+                  <>
+                    <span className="font-medium">{money(c.result.resaleValue)}</span>
+                    <span className={small}>it is worth about {money(c.result.price)} today, so it loses {money(c.result.price - c.result.resaleValue)}</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="font-medium">{money(c.result.resaleValue)}</span>
+                    <span className={small}>our estimate of what it sells for after {period}</span>
+                  </>
+                ),
+              ),
+          },
+        ]),
     // What a buyer means by "monthly": the payment itself, then everything regular that leaves the account
     {
       label: "Loan or lease payment",
@@ -535,6 +603,26 @@ function SummaryRows({
           ),
         ),
     },
+    // The deal behind the payment, asked here instead of buried in the breakdown: these move the answer by thousands
+    ...(running
+      ? []
+      : [
+          {
+            label: "Your deal: change any box",
+            val: (c: Col) =>
+              c.result.owned ? (
+                <span className="text-muted">Nothing to buy</span>
+              ) : (
+                <span className="no-print grid gap-2">
+                  {c.inputs.payment !== "cash" && <DealField c={c} k="downPayment" label="Money down" {...money5} />}
+                  {c.inputs.payment === "loan" && <DealField c={c} k="loanTermMonths" label="Loan length" suffix="months" min={6} max={96} />}
+                  {c.inputs.payment === "loan" && <DealField c={c} k="apr" label="Interest rate" suffix="%" percent decimals={2} min={0} max={0.4} />}
+                  {c.inputs.payment === "lease" && <DealField c={c} k="leaseTermMonths" label="Lease length" suffix="months" min={12} max={96} />}
+                  {c.inputs.payment !== "lease" && <DealField c={c} k="tradeIn" label="Trade-in of your old car" {...money5} />}
+                </span>
+              ),
+          },
+        ]),
     {
       label: "Leaves your account each month",
       val: (c) =>
@@ -548,23 +636,37 @@ function SummaryRows({
           </>,
         ),
     },
+    {
+      label: "Insurance a year: our guess",
+      val: (c) => (
+        <>
+          <span className="no-print">
+            <DealField c={c} k="insurancePerYear" label="Per year" {...money5} />
+          </span>
+          <span className={small}>
+            {"insurancePerYear" in c.overrides ? "Your number." : "An Alberta average for this model. Your age, driving record and address can change it a lot: type in a real quote."}
+          </span>
+        </>
+      ),
+    },
     ...(running
       ? []
       : [
           monthly
             ? { label: `Your real cost over ${period}`, val: (c: Col) => wait(c, money(c.result.netCost)) }
             : { label: "Average per month, after resale", val: (c: Col) => wait(c, money(c.result.perMonth)) },
-          {
-            label: `Total paid over ${period}, before selling`,
-            // a car you already own is not paid for again: only its running costs leave your account
-            val: (c: Col) => wait(c, <span className="text-muted">{money(c.result.totalCost - (c.result.owned ? c.result.price : 0))}</span>),
-          },
           { label: units === "km" ? "Per kilometre" : "Per mile", val: (c: Col) => wait(c, perDistance(c.result.perKm, units)) },
           { label: "Running costs only", val: (c: Col) => wait(c, money(c.result.runningCost)) },
         ]),
   ];
+}
+
+function SummaryRows({ gridClass, gridStyle, addCell, className = "", ...args }: SummaryArgs & { gridClass: string; gridStyle: React.CSSProperties; addCell: string; className?: string }) {
+  const { cols, lowest } = args;
+  const rows = summaryRows(args);
+  const best = lowest && cols.length > 1 ? cols[lowest.index] : null;
   return (
-    <div className="pb-6 pt-4">
+    <div className={`pb-6 pt-4 ${className}`}>
       {rows.map((r, ri) => (
         <div key={r.label} className="border-t border-line first:border-t-0">
           <div className="eyebrow sticky left-0 w-[calc(100vw-2rem)] pr-2 pt-4 text-muted sm:w-auto lg:hidden">{r.label}</div>
@@ -579,11 +681,50 @@ function SummaryRows({
           </div>
         </div>
       ))}
-      {lowest && cols.length > 1 && (
-        <p className="prose-serif sticky left-0 pt-3 text-xs italic text-muted">
-          “Lowest cost” compares {lowest.basis === "net" ? "your real cost: everything you pay, less what the car sells for at the end (net cost)" : "running costs only, because a cash column leaves out its purchase price. Switch on “Include purchase price for cash” below to compare the full cost"}.
-        </p>
-      )}
+      <LowestNote lowest={lowest} show={cols.length > 1} />
+    </div>
+  );
+}
+
+function LowestNote({ lowest, show }: { lowest: SummaryArgs["lowest"]; show: boolean }) {
+  if (!lowest || !show) return null;
+  return (
+    <p className="prose-serif sticky left-0 pt-3 text-xs italic text-muted">
+      “Lowest cost” compares {lowest.basis === "net" ? "your real cost: everything you pay, less what the car sells for at the end (net cost)" : "running costs only, because a cash column leaves out its purchase price. Switch on “Include purchase price for cash” below to compare the full cost"}.
+    </p>
+  );
+}
+
+/**
+ * Phones with three or four cars: one card per car, cheapest first, so every car can be read by scrolling down.
+ * (Side by side, only one car fits the screen at a time and the others have to be swiped to.)
+ */
+function PhoneCards(args: SummaryArgs) {
+  const { cols, lowest } = args;
+  const rows = summaryRows(args);
+  const running = cols.some((c) => c.result.priceExcluded);
+  const cost = (c: Col) => (c.pending ? Infinity : running ? c.result.runningCost : c.result.netCost);
+  const ordered = [...cols].sort((a, b) => cost(a) - cost(b));
+  const best = lowest ? cols[lowest.index] : null;
+  return (
+    <div className="mx-auto max-w-7xl space-y-4 px-4 pb-6 pt-4 sm:hidden print:hidden" aria-label="Your cars, cheapest first">
+      <p className="eyebrow text-muted">Your cars, cheapest first</p>
+      {ordered.map((c) => (
+        <article key={c.key} className={`rounded-sm border bg-white px-4 py-4 ${best === c ? "border-accent" : "border-line-strong"}`}>
+          {best === c && <p className="eyebrow text-accent">Lowest cost</p>}
+          <h3 className="title text-lg">{displayName(c.v)}</h3>
+          <p className="text-sm text-muted">{c.inputs.owned ? "Already yours" : `${c.inputs.condition === "new" ? "New" : "Used"}, paid by ${c.inputs.payment}`}</p>
+          <dl className="mt-2">
+            {rows.map((r) => (
+              <div key={r.label} className="border-t border-line py-3 first:border-t-0">
+                <dt className="eyebrow text-muted">{r.label}</dt>
+                <dd className="mt-1 text-[15px]">{r.val(c)}</dd>
+              </div>
+            ))}
+          </dl>
+        </article>
+      ))}
+      <LowestNote lowest={lowest} show />
     </div>
   );
 }
@@ -690,15 +831,15 @@ function buildSections(shared: SharedInputs, units: Units): Section[] {
           cell: (c) => (
             <div>
               <TrimPicker c={c} />
-              {moneyEdit("price")(c)}
+              {edit("price", { prefix: "$", min: 500, max: 20_000_000, step: 100 })(c)}
               <PriceStatus c={c} />
             </div>
           ),
           text: txt("price"),
         },
-        { id: "freight", label: "Freight and PDI", tip: "Delivery and pre-delivery inspection, set by the maker. New cars only.", cell: moneyEdit("freightPdi"), text: txt("freightPdi") },
-        { id: "doc", label: "Dealer documentation fee", tip: "Varies by dealer ($300–$1,000) and can be negotiated.", cell: moneyEdit("docFee"), text: txt("docFee") },
-        { id: "levies", label: "A/C tax and tire levy", tip: "Federal $100 air-conditioner excise tax and Alberta's $4 per tire recycling fee. New cars only.", cell: moneyEdit("levies"), text: txt("levies") },
+        { id: "freight", label: "Delivery charge (freight and PDI)", tip: "What the maker charges to deliver the car and get it ready (PDI means pre-delivery inspection). New cars only.", cell: moneyEdit("freightPdi"), text: txt("freightPdi") },
+        { id: "doc", label: "Dealer paperwork fee", tip: "The dealer's documentation fee. It varies by dealer ($300–$1,000) and you can ask to have it lowered.", cell: moneyEdit("docFee"), text: txt("docFee") },
+        { id: "levies", label: "Air-conditioning tax and tire fee", tip: "Federal $100 air-conditioner excise tax and Alberta's $4 per tire recycling fee. New cars only.", cell: moneyEdit("levies"), text: txt("levies") },
         {
           id: "luxury",
           label: "Federal luxury tax",
@@ -716,7 +857,7 @@ function buildSections(shared: SharedInputs, units: Units): Section[] {
         },
         {
           id: "rebate",
-          label: "Federal EV rebate (EVAP)",
+          label: "Federal EV rebate",
           tip: "Up to $5,000 for electric and $2,500 for plug-in hybrids bought or leased new in 2026, if the final price is $50,000 or less (no cap for Canadian-made) and the car is made in Canada or a free-trade partner country. One per person. Leases under 48 months get less. Check eligibility for your exact car.",
           applies: plugIn,
           cell: (c) => {
@@ -739,7 +880,7 @@ function buildSections(shared: SharedInputs, units: Units): Section[] {
           },
           text: txt("rebate"),
         },
-        { id: "down", label: "Down payment", applies: is("loan", "lease"), cell: moneyEdit("downPayment"), text: txt("downPayment") },
+        { id: "down", label: "Money down (down payment)", tip: "Money you pay on day one. On a loan it lowers what you borrow; on a lease it lowers each payment.", applies: is("loan", "lease"), cell: moneyEdit("downPayment"), text: txt("downPayment") },
         { id: "trade", label: "Trade-in value", tip: "What the dealer gives you for your old car. It also reduces the amount GST is charged on.", applies: (c) => is("loan", "cash")(c) && !c.inputs.owned && !c.result.priceExcluded, cell: moneyEdit("tradeIn"), text: txt("tradeIn") },
       ],
     },
@@ -747,14 +888,15 @@ function buildSections(shared: SharedInputs, units: Units): Section[] {
       id: "financing",
       title: "Financing",
       rows: [
-        { id: "apr", label: "Loan rate (APR)", applies: is("loan"), cell: edit("apr", { suffix: "%", percent: true, decimals: 2, min: 0, max: 0.4 }), text: txt("apr") },
-        { id: "loanTerm", label: "Loan term", applies: is("loan"), cell: edit("loanTermMonths", { suffix: "months", min: 6, max: 96 }), text: txt("loanTermMonths") },
-        { id: "leaseRate", label: "Lease rate", tip: "Money factor = lease rate ÷ 2400.", applies: is("lease"), cell: edit("leaseRate", { suffix: "%", percent: true, decimals: 2, min: 0, max: 0.4 }), text: txt("leaseRate") },
-        { id: "leaseTerm", label: "Lease term", applies: is("lease"), cell: edit("leaseTermMonths", { suffix: "months", min: 12, max: 96 }), text: txt("leaseTermMonths") },
-        { id: "residual", label: "Residual value", tip: "Share of MSRP the leasing company expects the car to be worth at the end. Default: our depreciation curve, slightly lowered.", applies: is("lease"), cell: edit("residualPct", { suffix: "% of MSRP", percent: true, decimals: 1, min: 0, max: 1 }), text: txt("residualPct") },
+        { id: "apr", label: "Loan interest rate (APR)", tip: "The yearly interest the lender charges. A typical bank rate is pre-filled; type the rate you are offered.", applies: is("loan"), cell: edit("apr", { suffix: "%", percent: true, decimals: 2, min: 0, max: 0.4 }), text: txt("apr") },
+        { id: "loanTerm", label: "Loan length", tip: "How many months you make payments. A longer loan means lower payments but more interest in all.", applies: is("loan"), cell: edit("loanTermMonths", { suffix: "months", min: 6, max: 96 }), text: txt("loanTermMonths") },
+        { id: "leaseRate", label: "Lease interest rate", tip: "The yearly interest built into the lease payment. Dealers sometimes quote a “money factor” instead: multiply it by 2,400 to get this rate.", applies: is("lease"), cell: edit("leaseRate", { suffix: "%", percent: true, decimals: 2, min: 0, max: 0.4 }), text: txt("leaseRate") },
+        { id: "leaseTerm", label: "Lease length", tip: "How many months you keep the car before handing it back.", applies: is("lease"), cell: edit("leaseTermMonths", { suffix: "months", min: 12, max: 96 }), text: txt("leaseTermMonths") },
+        { id: "residual", label: "Value at lease end (residual)", tip: "Share of MSRP the leasing company expects the car to be worth at the end. Default: our depreciation curve, slightly lowered.", applies: is("lease"), cell: edit("residualPct", { suffix: "% of MSRP", percent: true, decimals: 1, min: 0, max: 1 }), text: txt("residualPct") },
         {
           id: "allowance",
-          label: units === "km" ? "Km allowance per year" : "Mile allowance per year",
+          label: units === "km" ? "Kilometres the lease allows a year" : "Miles the lease allows a year",
+          tip: "A lease sets a yearly distance limit. Driving more than that costs extra for every kilometre over, charged when you hand the car back.",
           applies: is("lease"),
           cell: (c) =>
             units === "km" ? (
@@ -772,11 +914,12 @@ function buildSections(shared: SharedInputs, units: Units): Section[] {
           text: txt("kmAllowancePerYear"),
         },
         { id: "excessRate", label: units === "km" ? "Charge per extra km" : "Charge per extra km (CAD)", applies: is("lease"), cell: edit("excessKmRate", { prefix: "$", decimals: 2, min: 0 }), text: txt("excessKmRate") },
-        { id: "acq", label: "Acquisition fee", applies: is("lease"), cell: moneyEdit("acquisitionFee"), text: txt("acquisitionFee") },
-        { id: "disp", label: "Disposition fee (at lease end)", applies: is("lease"), cell: moneyEdit("dispositionFee"), text: txt("dispositionFee") },
+        { id: "acq", label: "Lease start fee (acquisition)", tip: "A one-time fee the leasing company charges to set up the lease. It is built into the payments.", applies: is("lease"), cell: moneyEdit("acquisitionFee"), text: txt("acquisitionFee") },
+        { id: "disp", label: "Lease return fee (disposition)", tip: "A fee charged when you hand the car back at the end of the lease.", applies: is("lease"), cell: moneyEdit("dispositionFee"), text: txt("dispositionFee") },
         {
           id: "monthly",
           label: "Monthly payment",
+          tip: "What you pay the lender or leasing company each month. Fuel, insurance and upkeep are on top of this.",
           applies: is("loan", "lease"),
           strong: true,
           cell: (c) => (
@@ -788,7 +931,7 @@ function buildSections(shared: SharedInputs, units: Units): Section[] {
           text: (c) => money(c.result.monthlyPayment),
         },
         { id: "payments", label: `Lease payments made in ${shared.years} years`, applies: is("lease"), ...resultMoney("paymentsInPeriod") },
-        { id: "interest", label: "Interest paid", applies: is("loan"), ...resultMoney("interestPaid") },
+        { id: "interest", label: "Interest paid", tip: "The part of your loan payments that goes to the lender for borrowing, not to the car.", applies: is("loan"), ...resultMoney("interestPaid") },
         { id: "leaseFees", label: "Lease fees (incl. GST)", applies: is("lease"), ...resultMoney("leaseFees") },
         { id: "excess", label: units === "km" ? "Extra km charges" : "Extra mileage charges", applies: is("lease"), ...resultMoney("excessKmCharge") },
         {
@@ -873,7 +1016,7 @@ function buildSections(shared: SharedInputs, units: Units): Section[] {
         { id: "balance", label: "Loan balance still owing", tip: "Included in the total: you would have to pay it off.", applies: is("loan"), ...resultMoney("loanBalanceAtEnd") },
         {
           id: "kept",
-          label: "Value kept after the period",
+          label: "Share of its price the car keeps",
           tip: "Share of the original MSRP the car is still worth, from our depreciation curve (Canadian Black Book averages, adjusted by brand and fuel type). Change the curve with the two numbers below.",
           applies: (c) => is("loan", "cash")(c) && !c.result.priceExcluded,
           cell: (c) => pct(retention(c.inputs.ageAtStart + shared.years, c.inputs.retentionYear1, c.inputs.retentionYearly), 0),
@@ -896,7 +1039,7 @@ function buildSections(shared: SharedInputs, units: Units): Section[] {
         { id: "resale", label: "Estimated resale value", applies: (c) => is("loan", "cash")(c) && !c.result.priceExcluded, ...resultMoney("resaleValue") },
         {
           id: "buyout",
-          label: "Buyout at residual (not in total)",
+          label: "Price to buy the car at lease end (not in total)",
           tip: "What it would cost to buy the car at the end of the lease (residual + GST). Shown for information only and not added to the total.",
           applies: is("lease"),
           cell: (c) => <span className="text-muted">{money(c.result.leaseBuyout)}</span>,
@@ -957,7 +1100,7 @@ function buildSections(shared: SharedInputs, units: Units): Section[] {
       text: (c) => String(c.result.paymentsInPeriod),
     },
     running: { id: "sub-running", label: "Running costs total", cell: (c) => money(c.result.runningCost), text: (c) => String(c.result.runningCost) },
-    end: { id: "sub-end", label: "Your real cost (net cost after resale)", cell: (c) => money(c.result.netCost), text: (c) => String(c.result.netCost) },
+    end: { id: "sub-end", label: "Your real cost (what you pay, less resale)", cell: (c) => money(c.result.netCost), text: (c) => String(c.result.netCost) },
   };
   return list.map((sec) => ({ ...sec, rows: sec.rows.filter((r) => r.id !== "runningTotal" && r.id !== "net"), subtotal: subtotals[sec.id] }));
 }

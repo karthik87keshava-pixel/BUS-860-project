@@ -64,7 +64,7 @@ export interface SharedInputs {
   daysPerWeek: number;
   kmPerYear: number; // used when kmMode = "yearly"
   cityShare: number; // 0..1
-  years: number; // 1..8
+  years: number; // 1..10
   winterMonths: number; // 0..12
   homeCharging: boolean;
   homeChargeShare: number; // 0..1, share of EV/PHEV charging done at home

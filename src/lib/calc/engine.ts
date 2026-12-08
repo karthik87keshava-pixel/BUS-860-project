@@ -1,6 +1,7 @@
 // The Fairdrive cost engine. Pure functions only: same inputs, same answer, no website code.
 // Every formula here is shown in plain English on the "How we calculate" page.
 
+import { SOURCES } from "./defaults";
 import type { ColumnInputs, ColumnResult, SharedInputs, VehicleFacts, YearRow } from "./types";
 
 export const GST = 0.05;
@@ -58,6 +59,18 @@ export function retention(age: number, year1: number, yearly: number, after5 = 0
   if (age <= 1) return 1 - (1 - year1) * age;
   if (age <= 5) return year1 * Math.pow(yearly, age - 1);
   return year1 * Math.pow(yearly, 4) * Math.pow(Math.min(0.97, yearly + after5), age - 5);
+}
+
+/**
+ * A car driven far more than usual is worth less when sold. Nothing changes up to the typical distance; above it the
+ * value falls in step with the extra distance, down to a floor. Only the years this owner drives it count, so an older
+ * used car is cut less than a new one.
+ */
+export function highKmFactor(kmYear: number, ageAtStart: number, yearsHeld: number): number {
+  const { typicalKm, cutPerDoubling, floor } = SOURCES.highKmResale.value;
+  if (kmYear <= typicalKm || yearsHeld <= 0) return 1;
+  const full = Math.max(floor, 1 - (cutPerDoubling * (kmYear - typicalKm)) / typicalKm);
+  return 1 - (1 - full) * (yearsHeld / (ageAtStart + yearsHeld));
 }
 
 /** Litres or kWh per 100 km after the city/highway mix and the winter months. */
@@ -133,7 +146,8 @@ export function calculateColumn(v: VehicleFacts, s: SharedInputs, c: ColumnInput
   const runningCost = years.reduce((a, r) => a + r.running, 0);
   const runningToYear = (y: number) => years.slice(0, y).reduce((a, r) => a + r.running, 0);
   const totalKm = years.reduce((a, r) => a + r.km, 0);
-  const valueAt = (yearsHeld: number) => v.msrp * retention(c.ageAtStart + yearsHeld, c.retentionYear1, c.retentionYearly);
+  const valueAt = (yearsHeld: number) =>
+    v.msrp * retention(c.ageAtStart + yearsHeld, c.retentionYear1, c.retentionYearly) * highKmFactor(kmPerYear(s), c.ageAtStart, yearsHeld);
   const notes: string[] = [];
 
   const base = {

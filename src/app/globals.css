@@ -313,3 +313,54 @@ input[type="range"] {
   display: none !important;
   -webkit-appearance: none;
 }
+
+/* ---------- Phones: readable text and finger-sized controls (user review, December 2026) ----------
+   On screens under 640 px nothing is smaller than 14 px and every button, choice and box is at least 44 px tall,
+   the size a thumb can hit reliably. These rules sit outside Tailwind's layers, so they win over the small utility
+   sizes used on wider screens. */
+@media (max-width: 639px) {
+  .text-xs,
+  .text-\[10px\],
+  .text-\[11px\],
+  .text-\[13px\],
+  .text-\[0\.6rem\],
+  .eyebrow,
+  .label {
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+  .eyebrow,
+  .label {
+    letter-spacing: 0.08em; /* the wide tracking of the small labels would wrap badly at this size */
+  }
+  main button:not(.tap-pad):not([role="switch"]),
+  main select,
+  main summary,
+  main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  dialog button,
+  dialog select,
+  dialog input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  header button,
+  header a,
+  footer button,
+  footer a {
+    min-height: 44px;
+  }
+  main button:not(.tap-pad):not([role="switch"]),
+  dialog button,
+  header button {
+    min-width: 44px;
+  }
+  header a,
+  footer a {
+    display: inline-flex;
+    align-items: center;
+  }
+}
+
+/* A small round button (the "i" tips) keeps its look but can be tapped anywhere within 44 px of its centre */
+.tap-pad::after {
+  content: "";
+  position: absolute;
+  inset: -12px;
+}

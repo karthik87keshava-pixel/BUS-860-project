@@ -151,6 +151,13 @@ export function SignInForm() {
           >
             {status === "sending" ? "Sending…" : "Email me a sign-in link"}
           </button>
+          {/* How this works, in plain words: many people have never signed in without a password */}
+          <ul className="list-disc space-y-1 pl-5 text-sm leading-relaxed text-muted">
+            <li>There is no password. We email you a link; open it and you are signed in.</li>
+            <li>Open the link on this same phone or computer, within the hour.</li>
+            <li>We use your email only to sign you in and keep your saved comparisons. No newsletters, and we never share it.</li>
+            <li>You don&rsquo;t need to sign in to compare cars. It only lets you save a comparison and come back to it.</li>
+          </ul>
         </form>
       )}
       {status === "error" && (

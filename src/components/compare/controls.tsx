@@ -37,7 +37,9 @@ export function NumberField({
   // Money with cents shows two decimals ("1.80"), other numbers as short as possible
   const shown = decimals >= 2 && !percent && Number.isInteger(round(shownNum * 100, 6)) ? shownNum.toFixed(2) : String(shownNum);
   const [text, setText] = useState(shown);
+  const [problem, setProblem] = useState(""); // said out loud when a typed value can't be used, instead of silently dropping it
   const focused = useRef(false);
+  const limitText = (n: number) => `${prefix ?? ""}${(percent ? round(n * 100, decimals) : n).toLocaleString("en-CA")}${suffix ? (suffix === "%" ? "%" : ` ${suffix}`) : ""}`;
   useEffect(() => {
     if (!focused.current) setText(shown);
   }, [shown]);
@@ -51,9 +53,14 @@ export function NumberField({
   const commit = (t: string) => {
     const v = readTyped(t, { percent, min, max, final: true });
     if (v === null) {
+      setProblem(t.trim() === "" ? "This box can't be empty, so we kept the number that was there." : `We couldn't read “${t.trim().slice(0, 16)}”. Type a number only. We kept the number that was there.`);
       setText(shown);
       return;
     }
+    const typed = readTyped(t, { percent }); // what was typed, before the limits
+    if (typed !== null && min !== undefined && typed < min) setProblem(`That is too low, so we used the lowest we can: ${limitText(min)}.`);
+    else if (typed !== null && max !== undefined && typed > max) setProblem(`That is too high, so we used the highest we can: ${limitText(max)}.`);
+    else setProblem("");
     if (v !== value) onChange(v);
     else setText(shown);
   };
@@ -73,6 +80,7 @@ export function NumberField({
           step={step}
           onFocus={(e) => {
             focused.current = true;
+            setProblem("");
             e.target.select(); // typing replaces the old number
           }}
           onChange={(e) => live(e.target.value)}
@@ -86,6 +94,11 @@ export function NumberField({
         />
         {suffix && <span className="ml-0.5 text-muted">{suffix}</span>}
       </span>
+      {problem && (
+        <span role="alert" className="mt-1 block max-w-[16rem] text-xs font-normal normal-case leading-snug tracking-normal text-warn print:hidden">
+          {problem}
+        </span>
+      )}
       {changed && onReset && (
         <button type="button" onClick={onReset} className="mt-0.5 text-xs text-accent underline print:hidden">
           reset to default
@@ -126,7 +139,7 @@ export function InfoTip({ children, label = "Where this number comes from" }: { 
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen((o) => !o)}
-        className="ml-1 inline-flex h-4 w-4 items-center print:hidden justify-center rounded-full border border-muted text-[10px] leading-none text-muted hover:border-accent hover:text-accent"
+        className="tap-pad relative ml-1 inline-flex h-5 w-5 items-center print:hidden justify-center rounded-full border border-muted text-xs leading-none text-muted hover:border-accent hover:text-accent"
       >
         i
       </button>

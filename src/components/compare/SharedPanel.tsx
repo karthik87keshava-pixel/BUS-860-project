@@ -74,6 +74,12 @@ export function SharedPanel({
     </Field>
   );
 
+  // The tip beside the daily distance uses the person's own numbers, not the default's
+  const kmPerDaySrc = {
+    ...SOURCES.kmPerDay,
+    note: `${Math.round(shared.kmPerDay)} km a day, ${shared.daysPerWeek} day${shared.daysPerWeek === 1 ? "" : "s"} a week is about ${Math.round(shared.kmPerDay * shared.daysPerWeek * 52).toLocaleString("en-CA")} km a year. A typical Canadian driver covers about 15,000. Change either number to match your own.`,
+  };
+
   return (
     <section id="fine-tune" aria-labelledby="your-driving" className="no-print mt-2 scroll-mt-4 border-y border-line bg-panel">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
@@ -118,9 +124,9 @@ export function SharedPanel({
               {shared.kmMode === "daily" ? (
                 <>
                   {units === "km"
-                    ? num("kmPerDay", "Kilometres per driving day", { suffix: "km", min: 0, max: 1000 }, SOURCES.kmPerDay)
+                    ? num("kmPerDay", "Kilometres per driving day", { suffix: "km", min: 0, max: 1000 }, kmPerDaySrc)
                     : (
-                      <Field label="Miles per driving day" src={SOURCES.kmPerDay}>
+                      <Field label="Miles per driving day" src={kmPerDaySrc}>
                         <NumberField
                           label="Miles per driving day"
                           value={shared.kmPerDay / KM_PER_MI}
@@ -159,7 +165,7 @@ export function SharedPanel({
                 label={`Keep the car for ${shared.years} year${shared.years > 1 ? "s" : ""}`}
                 value={shared.years}
                 min={1}
-                max={8}
+                max={10}
                 step={1}
                 onChange={(v) => set("years", v)}
                 src={SOURCES.years}

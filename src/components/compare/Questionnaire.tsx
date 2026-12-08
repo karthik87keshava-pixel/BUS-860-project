@@ -2,10 +2,10 @@
 // A short questionnaire in plain words. Each answer fills an existing input ("Your driving"); every question can be skipped.
 import { useEffect, useRef, useState } from "react";
 import type { SharedInputs } from "@/lib/calc";
-import { BUDGETS, CHARGING, DISTANCE, REGIONS, TRAFFIC, type SharedPatch } from "@/lib/questionnaire";
+import { BUDGETS, CHARGING, DAYS, DISTANCE, REGIONS, TRAFFIC, type SharedPatch } from "@/lib/questionnaire";
 import type { Answers } from "@/lib/state";
 
-type Step = "distance" | "traffic" | "years" | "region" | "charging" | "budget";
+type Step = "distance" | "days" | "traffic" | "years" | "region" | "charging" | "budget";
 
 export function Questionnaire({
   open,
@@ -27,9 +27,13 @@ export function Questionnaire({
   apply: (patch: SharedPatch, answers?: Answers) => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const steps: Step[] = askCharging ? ["distance", "traffic", "years", "region", "charging", "budget"] : ["distance", "traffic", "years", "region", "budget"];
+  // "How many days a week" is skipped when the person gave their yearly distance, which already includes it
+  const steps: Step[] = (["distance", "days", "traffic", "years", "region", "charging", "budget"] as Step[]).filter(
+    (s) => (s !== "charging" || askCharging) && (s !== "days" || shared.kmMode === "daily"),
+  );
   const [i, setI] = useState(0);
   const [yearly, setYearly] = useState("");
+  const [yearlyError, setYearlyError] = useState("");
 
   useEffect(() => {
     const d = ref.current;
@@ -48,6 +52,16 @@ export function Questionnaire({
     next();
   };
   const picked = (k: keyof SharedInputs) => k in changed;
+  // Is the question on screen already answered (from an earlier visit)? Then the button keeps that answer.
+  const answered: Record<Step, boolean> = {
+    distance: picked("kmPerDay") || picked("kmPerYear"),
+    days: picked("daysPerWeek"),
+    traffic: picked("cityShare"),
+    years: picked("years"),
+    region: region !== undefined,
+    charging: picked("homeCharging"),
+    budget: budget !== undefined,
+  };
 
   const Option = ({ label, hint, selected, onClick }: { label: string; hint?: string; selected: boolean; onClick: () => void }) => (
     <button
@@ -80,7 +94,7 @@ export function Questionnaire({
             Question {Math.min(i, steps.length - 1) + 1} of {steps.length}
           </p>
           <button type="button" onClick={onClose} className="label text-muted underline decoration-accent/60 underline-offset-4 hover:text-fg">
-            Skip, use averages
+            Skip all, use typical answers
           </button>
         </div>
         <div className="mt-4 flex gap-1.5" aria-hidden>
@@ -107,8 +121,15 @@ export function Questionnaire({
               className="mt-4 flex flex-wrap items-end gap-2 text-sm"
               onSubmit={(e) => {
                 e.preventDefault();
-                const n = Number(yearly.replace(/[,\s]/g, ""));
-                if (Number.isFinite(n) && n > 0) choose({ kmMode: "yearly", kmPerYear: Math.min(n, 200000) });
+                const typed = yearly.replace(/[,\s]|km$/gi, "");
+                const n = Number(typed);
+                // Say what is wrong instead of ignoring it or quietly changing the number
+                if (!typed) return setYearlyError("Type your kilometres per year, like 18000, or pick an answer above.");
+                if (!Number.isFinite(n) || !/^\d+(\.\d+)?$/.test(typed)) return setYearlyError(`We couldn't read "${yearly.slice(0, 20)}". Type a number, like 18000.`);
+                if (n < 500) return setYearlyError("That is too low. The lowest we can use is 500 km a year.");
+                if (n > 200000) return setYearlyError("That is too high. The highest we can use is 200,000 km a year.");
+                setYearlyError("");
+                choose({ kmMode: "yearly", kmPerYear: n });
               }}
             >
               <label className="flex-1">
@@ -116,7 +137,12 @@ export function Questionnaire({
                 <input
                   inputMode="numeric"
                   value={yearly}
-                  onChange={(e) => setYearly(e.target.value)}
+                  onChange={(e) => {
+                    setYearly(e.target.value);
+                    setYearlyError("");
+                  }}
+                  aria-invalid={!!yearlyError}
+                  aria-describedby="yearly-error"
                   placeholder="e.g. 18,000"
                   className="mt-1 w-full rounded-sm border border-line-strong bg-white px-3 py-2.5"
                 />
@@ -124,7 +150,24 @@ export function Questionnaire({
               <button type="submit" className="btn-line label px-5 py-3 text-fg">
                 Use this
               </button>
+              <p id="yearly-error" role="alert" className="w-full text-sm font-medium text-warn">
+                {yearlyError}
+              </p>
             </form>
+          </>
+        )}
+
+        {step === "days" && (
+          <>
+            <h2 id="q-title" className="title mt-10 text-3xl sm:text-4xl">How many days a week do you drive?</h2>
+            <p className="prose-serif mt-3 italic text-muted">
+              At {Math.round(shared.kmPerDay)} km a day, 5 days a week is about {(Math.round(shared.kmPerDay) * 5 * 52).toLocaleString("en-CA")} km a year.
+            </p>
+            <div className="mt-8 grid gap-2.5">
+              {DAYS.map((o) => (
+                <Option key={o.id} label={o.label} hint={o.hint} selected={picked("daysPerWeek") && shared.daysPerWeek === o.days} onClick={() => choose({ daysPerWeek: o.days })} />
+              ))}
+            </div>
           </>
         )}
 
@@ -143,8 +186,8 @@ export function Questionnaire({
         {step === "years" && (
           <>
             <h2 id="q-title" className="title mt-10 text-3xl sm:text-4xl">How many years will you keep the car?</h2>
-            <div className="mt-8 grid grid-cols-4 gap-2.5">
-              {[1, 2, 3, 4, 5, 6, 7, 8].map((y) => (
+            <div className="mt-8 grid grid-cols-3 gap-2.5">
+              {[1, 2, 3, 4, 5, 6, 7, 8, 10].map((y) => (
                 <button
                   key={y}
                   type="button"
@@ -153,7 +196,7 @@ export function Questionnaire({
                   className={`rounded-sm border px-2 py-4 text-center font-label text-3xl font-light transition hover:border-fg ${picked("years") && shared.years === y ? "border-accent bg-accent-soft" : "border-line-strong bg-white"}`}
                 >
                   {y}
-                  <span className="label mt-1 block text-[0.6rem] text-muted">{y === 5 ? "typical" : y === 1 ? "year" : "years"}</span>
+                  <span className="label mt-1 block text-[0.6rem] text-muted">{y === 5 ? "typical" : y === 1 ? "year" : y === 10 ? "or more" : "years"}</span>
                 </button>
               ))}
             </div>
@@ -208,7 +251,7 @@ export function Questionnaire({
             Back
           </button>
           <button type="button" onClick={next} className="btn-gold label px-7 py-3.5">
-            {i + 1 >= steps.length ? "Done" : "Keep this, next"}
+            {i + 1 >= steps.length ? "See my costs" : answered[step] ? "Keep my answer" : "Skip this question"}
           </button>
         </div>
       </div>

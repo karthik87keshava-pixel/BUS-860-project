@@ -9,6 +9,14 @@ export const DISTANCE = [
   { id: "o100", label: "Over 100 km", hint: "On the road most of the day", km: 120 },
 ] as const;
 
+// How many days a week the car is driven. The yearly distance is daily km × days × 52, so this matters as much as the daily distance.
+export const DAYS = [
+  { id: "1-2", label: "1 or 2 days", hint: "Mostly weekends or errands", days: 2 },
+  { id: "3-4", label: "3 or 4 days", hint: "Part of the week", days: 4 },
+  { id: "5", label: "5 days", hint: "Work days", days: 5 },
+  { id: "6-7", label: "6 or 7 days", hint: "Nearly every day", days: 7 },
+] as const;
+
 export const TRAFFIC = [
   { id: "rush", label: "Mostly rush hour or city streets", hint: "Stop-and-go, 30 to 50 km/h", cityShare: 0.75, short: "mostly rush hour" },
   { id: "mix", label: "A mix of both", hint: "Some traffic, some open road", cityShare: 0.55, short: "mixed traffic" },

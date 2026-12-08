@@ -2,7 +2,8 @@
 // Loaded once per server instance; search runs in memory, which is fast for ~17,600 rows.
 import "server-only";
 import raw from "@/data/vehicles.json";
-import { defaultShared, resolveColumn } from "./calc";
+import { defaultCondition, defaultShared, resolveColumn } from "./calc";
+import { closestWord, parseQuery, POPULAR } from "./search-query";
 import type { Vehicle } from "./vehicle-types";
 
 const CURRENT_YEAR = 2026; // same as the comparison page
@@ -56,18 +57,67 @@ const hit = (v: Vehicle): SearchHit => ({
   ...priceToday(v),
 });
 
-/** Type-ahead search: every word typed must start a word in the vehicle's name (e.g. "2024 civic hybrid"). Newest first. */
-export function searchVehicles(q: string, limit = 30, maxPrice?: number): SearchHit[] {
-  const query = q.toLowerCase().split(/[\s\-/()·]+/).filter(Boolean);
-  if (!query.length) return [];
-  const out: SearchHit[] = [];
-  for (let i = 0; i < vehicles.length && out.length < limit; i++) {
-    const w = words[i];
-    if (!query.every((t) => (/^\d{4}$/.test(t) ? w[0] === t : w.some((x) => x.startsWith(t))))) continue;
-    const h = hit(vehicles[i]);
-    if (maxPrice === undefined || h.price <= maxPrice) out.push(h);
+// ---------- search ----------
+const rank = new Map(POPULAR.map((k, i) => [k, i]));
+const rankOf = (v: Vehicle) => rank.get(`${v.make}|${v.family}`) ?? 1000;
+const soldNew = vehicles.map((v) => defaultCondition(v, CURRENT_YEAR) === "new");
+// Every word of four letters or more that appears in a vehicle name, with how many vehicles use it (for spelling slips)
+const known = new Map<string, number>();
+words.forEach((w) => new Set(w).forEach((x) => x.length >= 4 && !/\d/.test(x) && known.set(x, (known.get(x) ?? 0) + 1)));
+const prices: number[] = []; // today's price per vehicle, worked out only when a search needs it
+const priceAt = (i: number) => (prices[i] ??= priceToday(vehicles[i]).price);
+
+export interface SearchResult {
+  results: SearchHit[];
+  total: number; // how many vehicles match in all
+  corrected: string[]; // words we read differently from how they were typed, e.g. "corolla" for "corola"
+}
+
+/**
+ * Type-ahead search. Every word typed must start a word in the vehicle's name ("2024 civic hybrid"); kinds of vehicle,
+ * fuel, "used", "cheap" and "under 30000" narrow the list; a misspelled word is read as the closest known one.
+ * Common cars come first, then newest first.
+ */
+export function searchVehicles(q: string, limit = 30, maxPrice?: number): SearchResult {
+  const p = parseQuery(q);
+  const corrected: string[] = [];
+  // "rav 4", "f 150", "cx 5": a short number or letter typed after a space belongs to the word before it when
+  // together they start a real name
+  const typed: string[] = [];
+  for (const t of p.words) {
+    const joined = typed.length ? typed[typed.length - 1] + t : "";
+    if (joined && t.length <= 3 && words.some((w) => w.some((x) => x.startsWith(joined)))) typed[typed.length - 1] = joined;
+    else typed.push(t);
   }
-  return out;
+  const tokens = typed.map((t) => {
+    if (words.some((w) => w.some((x) => x.startsWith(t)))) return t;
+    const fix = closestWord(t, known);
+    if (fix) corrected.push(fix);
+    return fix ?? t;
+  });
+  const cap = Math.min(maxPrice ?? Infinity, p.maxPrice ?? Infinity);
+  if (!tokens.length && !p.year && !p.bodies && !p.fuels && p.used === undefined && !p.awd && !p.cheapest && cap === Infinity) return { results: [], total: 0, corrected };
+  const found: number[] = [];
+  for (let i = 0; i < vehicles.length; i++) {
+    const v = vehicles[i];
+    const w = words[i];
+    if (p.year && v.year !== p.year) continue;
+    if (p.bodies && !p.bodies.includes(v.body)) continue;
+    if (p.fuels && !(p.fuels as string[]).includes(v.fuelType)) continue;
+    if (p.used !== undefined && p.used === soldNew[i]) continue;
+    if (p.awd && v.drive !== "AWD/4WD") continue;
+    if (!tokens.every((t) => w.some((x) => x.startsWith(t)))) continue;
+    if (cap !== Infinity && priceAt(i) > cap) continue;
+    found.push(i);
+  }
+  // Without a year or new/used word, cars sold new come before older model years of the same search
+  const mixAges = !p.year && p.used === undefined;
+  found.sort((a, b) =>
+    p.cheapest
+      ? priceAt(a) - priceAt(b) || rankOf(vehicles[a]) - rankOf(vehicles[b])
+      : (mixAges ? Number(soldNew[b]) - Number(soldNew[a]) : 0) || rankOf(vehicles[a]) - rankOf(vehicles[b]) || vehicles[b].year - vehicles[a].year || vehicles[a].msrp - vehicles[b].msrp,
+  );
+  return { results: found.slice(0, limit).map((i) => hit(vehicles[i])), total: found.length, corrected };
 }
 
 /** Options for the step-by-step pickers: Year → Make → Model (family) → Version. */

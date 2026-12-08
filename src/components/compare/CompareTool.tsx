@@ -1,10 +1,12 @@
 "use client";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { calculateColumn, canLease, defaultShared, lowestCost, resolveColumn, type ColumnInputs, type Payment, type SharedInputs } from "@/lib/calc";
 import { displayName, shortNames } from "@/lib/names";
-import { decodeState, emptyState, encodeState, MAX_COLUMNS, type Answers, type ComparisonState } from "@/lib/state";
+import { decodeState, emptyState, encodeState, MAX_COLUMNS, type Answers, type ColumnState, type ComparisonState } from "@/lib/state";
+import { distance } from "@/lib/format";
+import { useUnits } from "@/lib/units";
 import { CHARGING, regionLabel, trafficLabel } from "@/lib/questionnaire";
 import { breakEvenLines, summarySentence } from "@/lib/summary";
 import { supabase, isSupabaseConfigured, useSession } from "@/lib/supabase";
@@ -22,6 +24,7 @@ import { SharedPanel } from "./SharedPanel";
 type VehicleWithPhoto = Vehicle & { photo?: Photo | null };
 
 const DRAFT_KEY = "fairdrive-draft";
+const PREVIOUS_KEY = "fairdrive-draft-previous"; // the person's own comparison, kept when an example or shared link is opened over it
 const CURRENT_YEAR = 2026;
 
 export function CompareTool() {
@@ -40,6 +43,14 @@ export function CompareTool() {
   const [asking, setAsking] = useState(false);
   const [askAfterAdd, setAskAfterAdd] = useState(false);
   const [fineTune, setFineTune] = useState(false);
+  const { units } = useUnits();
+  // Opening the example or someone's shared link used to replace the person's own comparison without a word.
+  // Now their own one is kept and offered back.
+  const [previous, setPrevious] = useState<ComparisonState | null>(null);
+  // A removed car can be put back for a few seconds
+  const [removed, setRemoved] = useState<{ column: ColumnState; index: number; name: string } | null>(null);
+  const undoTimer = useRef<number | undefined>(undefined);
+  const shareMenu = useRef<HTMLDetailsElement>(null);
   const startQuery = params.get("q") ?? "";
 
   // ---- load: share link (?s=), saved comparison (?id=), or this browser's last draft ----
@@ -66,6 +77,16 @@ export function CompareTool() {
           setLoaded(true);
         });
     } else if (fromUrl) {
+      try {
+        const mine = localStorage.getItem(DRAFT_KEY);
+        const own = decodeState(mine);
+        if (own && own.columns.length && mine !== params.get("s")) {
+          localStorage.setItem(PREVIOUS_KEY, mine!);
+          setPrevious(own);
+        }
+      } catch {
+        // storage blocked
+      }
       setState(fromUrl);
       setLoaded(true);
     } else {
@@ -125,6 +146,39 @@ export function CompareTool() {
   const shared: SharedInputs = useMemo(() => ({ ...defaultShared(CURRENT_YEAR), ...state.shared }), [state.shared]);
 
   const update = useCallback((fn: (s: ComparisonState) => ComparisonState) => setState((s) => fn(structuredClone(s))), []);
+
+  const removeColumn = useCallback(
+    (index: number, name: string) => {
+      setState((s) => {
+        const next = structuredClone(s);
+        const [column] = next.columns.splice(index, 1);
+        if (column) setRemoved({ column, index, name });
+        return next;
+      });
+      window.clearTimeout(undoTimer.current);
+      undoTimer.current = window.setTimeout(() => setRemoved(null), 15000);
+    },
+    [],
+  );
+  const undoRemove = () => {
+    if (!removed) return;
+    update((s) => {
+      if (s.columns.length < MAX_COLUMNS) s.columns.splice(Math.min(removed.index, s.columns.length), 0, removed.column);
+      return s;
+    });
+    window.clearTimeout(undoTimer.current);
+    setRemoved(null);
+  };
+  const restorePrevious = () => {
+    if (!previous) return;
+    setState(previous);
+    setPrevious(null);
+    try {
+      localStorage.removeItem(PREVIOUS_KEY);
+    } catch {
+      // ignore
+    }
+  };
 
   // An electric or plug-in car's cost depends heavily on where it is charged, so nothing is assumed: until the
   // question is answered, those columns show no total and no car is named the cheapest.
@@ -192,15 +246,11 @@ export function CompareTool() {
                 delete s.columns[i].overrides.condition;
                 return s;
               }),
-            remove: () =>
-              update((s) => {
-                s.columns.splice(i, 1);
-                return s;
-              }),
+            remove: () => removeColumn(i, displayName(v)),
           },
         ];
       }),
-    [state.columns, vehicles, shared, update, chargingAnswered],
+    [state.columns, vehicles, shared, update, chargingAnswered, removeColumn],
   );
 
   const needCharging = cols.some((c) => c.pending);
@@ -230,6 +280,18 @@ export function CompareTool() {
   const copyLink = async () => {
     const url = new URL(window.location.href);
     url.searchParams.delete("id"); // a share link works for anyone, without signing in
+    shareMenu.current?.removeAttribute("open"); // close the phone menu so the confirmation below it can be seen
+    // On a phone, hand the link to the phone's own share sheet (Messages, WhatsApp, email…)
+    if (typeof navigator.share === "function" && window.matchMedia("(pointer: coarse)").matches) {
+      try {
+        await navigator.share({ title: "Fairdrive car cost comparison", text: summary || "My car cost comparison", url: url.toString() });
+        setMessage("Shared. Anyone with the link can open this comparison.");
+        return;
+      } catch (e) {
+        if ((e as Error).name === "AbortError") return; // the person closed the share sheet
+        // otherwise fall through to copying the link
+      }
+    }
     try {
       await navigator.clipboard.writeText(url.toString());
       setMessage("Share link copied. Anyone with the link can open this comparison.");
@@ -280,7 +342,10 @@ export function CompareTool() {
   const hasPlugIn = cols.some((c) => c.v.fuelType === "ev" || c.v.fuelType === "phev");
   const kmYear = Math.round(shared.kmMode === "yearly" ? shared.kmPerYear : shared.kmPerDay * shared.daysPerWeek * 52);
   const drivingLine = [
-    shared.kmMode === "daily" ? `${Math.round(shared.kmPerDay)} km a day` : `${kmYear.toLocaleString("en-CA")} km a year`,
+    // the yearly distance is always shown, in the person's units, with how it was worked out
+    shared.kmMode === "daily"
+      ? `${distance(shared.kmPerDay, units)} a day, ${shared.daysPerWeek} day${shared.daysPerWeek === 1 ? "" : "s"} a week (${distance(kmYear, units)} a year)`
+      : `${distance(kmYear, units)} a year`,
     trafficLabel(shared.cityShare),
     `${shared.years} year${shared.years > 1 ? "s" : ""}`,
     regionLabel(state.answers?.region, shared.winterMonths),
@@ -346,14 +411,14 @@ export function CompareTool() {
               Pre-filled numbers are estimates. Click any number to change it.
             </p>
           </div>
-          <details className="no-print relative text-sm sm:hidden">
+          <details ref={shareMenu} className="no-print relative text-sm sm:hidden">
             <summary className="btn-line label cursor-pointer list-none px-5 py-2.5 [&::-webkit-details-marker]:hidden">Save or share</summary>
             <div className="glass absolute left-0 z-40 mt-2 flex w-56 flex-col gap-1 rounded-sm p-2 shadow-[0_20px_60px_rgba(34,31,28,0.15)]">
               <button type="button" onClick={save} disabled={!cols.length} className="rounded-lg px-3 py-2 text-left font-medium text-accent hover:bg-accent-soft disabled:opacity-40">
                 {session ? (savedId ? "Save changes" : "Save") : "Sign in to save"}
               </button>
               <button type="button" onClick={copyLink} disabled={!cols.length} className="rounded-lg px-3 py-2 text-left hover:bg-soft disabled:opacity-40">
-                Copy share link
+                Share this comparison
               </button>
               <button type="button" onClick={() => window.print()} disabled={!cols.length} className="rounded-lg px-3 py-2 text-left hover:bg-soft disabled:opacity-40">
                 Print / PDF
@@ -391,6 +456,23 @@ export function CompareTool() {
       </div>
 
       {loading && <p className="mx-auto max-w-7xl px-4 text-sm text-muted sm:px-6">Loading vehicles…</p>}
+
+      {previous && (
+        <div className="no-print mx-auto max-w-7xl px-4 pb-3 sm:px-6" role="status">
+          <div className="flex max-w-4xl flex-wrap items-center gap-x-4 gap-y-2 rounded-sm border border-accent/40 bg-accent-soft px-5 py-4 text-[15px]">
+            <span>
+              This is an example or a comparison someone shared. <strong className="font-medium">Your own comparison ({previous.columns.length}{" "}
+              {previous.columns.length === 1 ? "car" : "cars"}) is still saved.</strong>
+            </span>
+            <button type="button" onClick={restorePrevious} className="btn-line min-h-11 px-4 py-2 text-fg">
+              Go back to mine
+            </button>
+            <button type="button" onClick={() => setPrevious(null)} className="min-h-11 px-2 text-sm text-muted underline">
+              Keep this one
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Asked as soon as an electric or plug-in car is in the comparison. Nothing is assumed until it is answered. */}
       {needCharging && (
@@ -470,6 +552,17 @@ export function CompareTool() {
       <p className="mx-auto max-w-7xl px-4 pt-8 text-xs text-muted sm:px-6">
         How every number is worked out: <Link href="/how-we-calculate" className="text-accent underline underline-offset-2">How we calculate</Link>.
       </p>
+
+      {removed && (
+        <div className="no-print fixed inset-x-0 bottom-4 z-50 flex justify-center px-4" role="status" aria-live="polite">
+          <div className="flex items-center gap-4 rounded-sm bg-fg px-5 py-3 text-[15px] text-white shadow-[0_20px_60px_rgba(34,31,28,0.35)]">
+            <span>Removed the {removed.name}.</span>
+            <button type="button" onClick={undoRemove} className="min-h-11 rounded-sm border border-white/60 px-4 py-2 font-medium">
+              Undo
+            </button>
+          </div>
+        </div>
+      )}
 
       <AddVehicle open={adding} onClose={() => setAdding(false)} onAdd={addVehicle} initialQuery={startQuery} budget={state.answers?.budget} />
       <Questionnaire

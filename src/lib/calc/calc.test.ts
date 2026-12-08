@@ -12,6 +12,7 @@ import {
   canLease,
   defaultShared,
   evapRebate,
+  highKmFactor,
   rebateReason,
   loanBalance,
   loanPayment,
@@ -387,5 +388,16 @@ describe("User review fixes (December 2026)", () => {
     expect(canLease(old, 2026)).toBe(false);
     expect(canLease(gasCar, 2026)).toBe(true);
     expect(canLease({ ...gasCar, year: 2025, latestFamilyYear: 2025 }, 2026)).toBe(true); // last year's model, still the newest
+  });
+  it("a car driven far more than usual is worth less at the end; typical driving is unchanged", () => {
+    expect(highKmFactor(12000, 0, 5)).toBe(1);
+    expect(highKmFactor(20000, 0, 5)).toBe(1);
+    expect(highKmFactor(30000, 0, 5)).toBeCloseTo(0.875, 6); // 10,000 km over: half of the 25% cut
+    expect(highKmFactor(100000, 0, 5)).toBeCloseTo(0.6, 6); // never more than 40% off
+    // a used car is only cut for the share of its life this owner drives it: 5 of 20 years
+    expect(highKmFactor(40000, 15, 5)).toBeCloseTo(1 - 0.25 * (5 / 20), 6);
+    const usual = calculateColumn(gasCar, shared, { ...baseColumn, payment: "cash" });
+    const far = calculateColumn(gasCar, { ...shared, kmPerYear: 40000 }, { ...baseColumn, payment: "cash" });
+    expect(far.resaleValue).toBeCloseTo(usual.resaleValue * 0.75, 4);
   });
 });

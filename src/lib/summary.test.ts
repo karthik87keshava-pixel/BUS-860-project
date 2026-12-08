@@ -9,7 +9,7 @@ const r = (o: Partial<ColumnResult>): ColumnResult =>
 describe("summary sentence", () => {
   it("one car: net cost and cost per month", () => {
     expect(summarySentence([{ fullName: "2025 Toyota RAV4 Hybrid AWD", shortName: "Toyota RAV4", result: r({ netCost: 56240.4, perMonth: 937.34 }) }], 5, "net")).toBe(
-      "Over 5 years, the 2025 Toyota RAV4 Hybrid AWD costs $56,240 after resale, or $937 a month.",
+      "Over 5 years, the 2025 Toyota RAV4 Hybrid AWD costs about $56,200 after resale, or about $940 a month.",
     );
   });
   it("names the cheapest car, the saving, and why a cheaper-to-run car loses", () => {
@@ -17,19 +17,19 @@ describe("summary sentence", () => {
     // Model Y: $1,853 cheaper to run, but $14,000 more to buy and $3,000 more interest
     const tesla = { fullName: "2025 Tesla Model Y Long Range AWD", shortName: "Tesla Model Y", result: r({ netCost: 67152, runningCost: 25147, ownershipCost: 67000, interestPaid: 10000, resaleValue: 24995 }) };
     expect(summarySentence([tesla, rav4], 5, "net")).toBe(
-      "The 2025 Toyota RAV4 Hybrid AWD saves you $11,152 over 5 years compared with the Tesla Model Y. The Tesla Model Y is $1,853 cheaper to run, but its higher price and interest cancel that out.",
+      "The 2025 Toyota RAV4 Hybrid AWD saves you about $11,200 over 5 years compared with the Tesla Model Y. The Tesla Model Y is about $1,900 cheaper to run, but its higher price and interest cancel that out.",
     );
   });
   it("uses running costs when a cash price is left out", () => {
     const a = { fullName: "A car", shortName: "A", result: r({ runningCost: 20000, priceExcluded: true }) };
     const b = { fullName: "B car", shortName: "B", result: r({ runningCost: 25000 }) };
-    expect(summarySentence([a, b], 5, "running")).toMatch(/running costs only: the A car costs \$5,000 less to run over 5 years than the B\./);
+    expect(summarySentence([a, b], 5, "running")).toMatch(/running costs only: the A car costs about \$5,000 less to run over 5 years than the B\./);
   });
   it("with three or more cars, says the comparison car is the next cheapest", () => {
     const a = { fullName: "A car", shortName: "A", result: r({ netCost: 30000, runningCost: 20000 }) };
     const b = { fullName: "B car", shortName: "B", result: r({ netCost: 35000, runningCost: 21000 }) };
     const c = { fullName: "C car", shortName: "C", result: r({ netCost: 40000, runningCost: 22000 }) };
-    expect(summarySentence([c, b, a], 8, "net")).toBe("The A car saves you $5,000 over 8 years compared with the B, the next cheapest of your 3 cars.");
+    expect(summarySentence([c, b, a], 8, "net")).toBe("The A car saves you about $5,000 over 8 years compared with the B, the next cheapest of your 3 cars.");
   });
 });
 
@@ -38,7 +38,7 @@ describe("summary sentence after the user review", () => {
   const tesla = { fullName: "2027 Tesla Model 3", shortName: "Tesla Model 3", result: r({ payment: "lease", netCost: 58870, runningCost: 26292, ownershipCost: 32578, interestPaid: 0, resaleValue: 0 }) };
   it("a leased car loses because of its lease payments, never 'lower resale value'", () => {
     const text = summarySentence([civic, tesla], 5, "net");
-    expect(text).toContain("The Tesla Model 3 is $4,080 cheaper to run, but its lease payments cancel that out.");
+    expect(text).toContain("The Tesla Model 3 is about $4,100 cheaper to run, but its lease payments cancel that out.");
     expect(text).not.toContain("resale value");
   });
   it("says who owns the car at the end when a lease is compared with a purchase", () => {
@@ -53,10 +53,17 @@ describe("summary sentence after the user review", () => {
     const mine = { fullName: "2012 Toyota Corolla", shortName: "Toyota Corolla", result: r({ payment: "cash", owned: true, netCost: 31417, runningCost: 29978, ownershipCost: 5300, resaleValue: 3860 }) };
     expect(summarySentence([civic, mine], 5, "net")).toContain("You already own the Toyota Corolla, so nothing is paid to get it; we count the value it loses while you keep it.");
   });
+  it("says 'too close to call' when the gap is inside the margin of the estimates", () => {
+    const a = { fullName: "A car", shortName: "A", result: r({ netCost: 50000, runningCost: 20000 }) };
+    const b = { fullName: "B car", shortName: "B", result: r({ netCost: 50900, runningCost: 21000 }) }; // 1.8% apart
+    expect(summarySentence([a, b], 5, "net")).toBe("Too close to call: the A car comes out about $900 cheaper over 5 years than the B, and a gap that small is within the margin of these estimates.");
+    const c = { fullName: "C car", shortName: "C", result: r({ netCost: 52000, runningCost: 21000 }) }; // 4% apart
+    expect(summarySentence([a, c], 5, "net")).toBe("The A car saves you about $2,000 over 5 years compared with the C.");
+  });
   it("in the per-month view the sentence is in monthly terms", () => {
     const a = { fullName: "A car", shortName: "A", result: r({ netCost: 30000, runningCost: 20000 }) };
     const b = { fullName: "B car", shortName: "B", result: r({ netCost: 36000, runningCost: 21000 }) };
-    expect(summarySentence([a, b], 5, "net", true)).toBe("The A car saves you $100 a month compared with the B.");
+    expect(summarySentence([a, b], 5, "net", true)).toBe("The A car saves you about $100 a month compared with the B.");
   });
 });
 

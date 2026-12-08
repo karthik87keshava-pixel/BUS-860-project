@@ -41,3 +41,17 @@ export function shortNames(cols: { v: Pick<Vehicle, "year" | "make" | "family">;
     return sameYear ? `${b} (${cols[i].payment})` : `${cols[i].v.year} ${b}`;
   });
 }
+
+/**
+ * The spec line in the person's units: "6.5 L/100 km" becomes "36.2 mpg (US)" and "17.3 kWh/100 km" becomes
+ * "3.6 mi/kWh" when miles are chosen. Same conversions as src/lib/format.ts.
+ */
+export function specInUnits(spec: string, units: "km" | "mi"): string {
+  if (units === "km") return spec;
+  const KM_PER_MI = 1.609344;
+  const L_PER_US_GAL = 3.785411784;
+  return spec
+    .replace(/(\d+(?:\.\d+)?) L\/100 km/g, (_, n: string) => `${((100 * L_PER_US_GAL) / (KM_PER_MI * Number(n))).toFixed(1)} mpg (US)`)
+    .replace(/(\d+(?:\.\d+)?) kWh\/100 km/g, (_, n: string) => `${(100 / Number(n) / KM_PER_MI).toFixed(1)} mi/kWh`)
+    .replace(/(\d+) km electric/g, (_, n: string) => `${Math.round(Number(n) / KM_PER_MI)} mi electric`);
+}

@@ -96,6 +96,50 @@ export default function HowWeCalculate() {
         formula, every default and every source, with the date we checked it. All defaults can be changed on the compare page.
       </p>
 
+      {/* The whole method in plain words, for readers who will not go through the formulas */}
+      <section aria-labelledby="short" className="mt-10 rounded-sm border border-line-strong bg-soft px-6 py-6">
+        <h2 id="short" className="title text-2xl">
+          The short version
+        </h2>
+        <ol className="mt-4 list-decimal space-y-2 pl-5 text-[15px] leading-relaxed">
+          <li>
+            <strong>Your real cost</strong> is all the money you pay over the years you keep the car, minus what you get back when you sell it.
+          </li>
+          <li>
+            <strong>Paying cash:</strong> the price, fees and 5% GST are counted on day one. The price is always counted.
+          </li>
+          <li>
+            <strong>A loan:</strong> your down payment, every monthly payment, and anything you still owe at the end.
+          </li>
+          <li>
+            <strong>A lease:</strong> every payment and fee. Nothing comes back at the end, because you hand the car back. Driving more than the lease allows
+            costs extra.
+          </li>
+          <li>
+            <strong>A car you already own:</strong> you pay nothing to get it, but we count the value it loses while you keep it.
+          </li>
+          <li>
+            <strong>Fuel and electricity:</strong> each car&rsquo;s official fuel-use rating, your distance, and more in winter (gas{" "}
+            {pct(SOURCES.winterPenaltyGas.value)} more, hybrids {pct(SOURCES.winterPenaltyHybrid.value)}, electric {pct(SOURCES.winterPenaltyEv.value)}).
+          </li>
+          <li>
+            <strong>Insurance:</strong> an Alberta average for that model. It is a guess until you type in a real quote.
+          </li>
+          <li>
+            <strong>Upkeep, repairs and tires:</strong> a cost per kilometre, repairs once the warranty ends, one set of winter tires, and new tires as they wear
+            out.
+          </li>
+          <li>
+            <strong>Resale value:</strong> from average Canadian resale values. A typical car keeps about half its price after 5 years; a car driven far more
+            than usual keeps less.
+          </li>
+          <li>
+            <strong>Nothing is assumed about you:</strong> the electric-car rebate and home charging are only counted once you answer the question about them.
+          </li>
+        </ol>
+        <p className="mt-4 text-sm text-muted">These are estimates, not quotes. Prices marked &ldquo;estimate&rdquo; can be off by 10 to 20 percent.</p>
+      </section>
+
       <Toc />
 
       <H2 id="data">1. Data sources</H2>
@@ -224,6 +268,10 @@ export default function HowWeCalculate() {
         {pct(SOURCES.retention.value.year1)}, R = {pct(SOURCES.retention.value.yearly)} — about {pct(0.78 * 0.89 ** 2)} after 3 years and{" "}
         {pct(0.78 * 0.89 ** 4)} after 5. Toyota, Lexus, Honda, Subaru, Porsche, Jeep and pickups keep a little more (+4 points in year 1, +2 points a
         year); some European luxury brands keep less; electric cars keep less (−6 and −3 points). Resale = original MSRP × value kept at the end.
+        <br />
+        <strong>High distance:</strong> above {SOURCES.highKmResale.value.typicalKm.toLocaleString("en-CA")} km a year, resale falls by{" "}
+        {pct(SOURCES.highKmResale.value.cutPerDoubling)} for each extra {SOURCES.highKmResale.value.typicalKm.toLocaleString("en-CA")} km a year, never by
+        more than {pct(1 - SOURCES.highKmResale.value.floor)}. For a used car, only the years you own it count.
       </Formula>
       <Formula title="Results">
         Net cost = total − resale (loan, and cash when the price is included). Per month = net cost ÷ months. Per km = net cost ÷ km driven.
@@ -350,10 +398,11 @@ function showValue(d: Sourced<unknown>) {
   if (typeof v !== "number") {
     if (d.label.startsWith("Federal EV")) return "$5,000 EV / $2,500 PHEV";
     if (d.label.startsWith("Value kept")) return "78% after 1 yr, then 89%/yr";
+    if (d.label.startsWith("Lower resale")) return "−25% per extra 20,000 km a year, at most −40%";
     if (d.label.startsWith("Alberta average written premium by coverage")) return "$1,035 liability, $411 collision, $359 comprehensive, $141 injury, $56 other";
     return "";
   }
-  if (/\$\/L|\$\/kWh|\(\$\/kWh\)|\(\$\/L\)/.test(d.label)) return `$${v.toFixed(2)}`;
+  if (/\$\/L|\$\/kWh|\$\/km/.test(d.label)) return `$${v.toFixed(2)}`; // prices per litre, kWh or km are dollars, not percentages
   if (v > 0 && v < 1) return pct(v, v < 0.1 ? 1 : 0);
   if (/fee|tax|PDI|charger|registration|premium|levy|threshold/i.test(d.label)) return money(v);
   return v.toLocaleString("en-CA");
