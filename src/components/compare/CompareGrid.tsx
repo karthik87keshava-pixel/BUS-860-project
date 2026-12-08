@@ -13,6 +13,7 @@ import {
   type SharedInputs,
 } from "@/lib/calc";
 import { electricUse, fuelUse, int, money, pct, perDistance } from "@/lib/format";
+import { monthlyMoney } from "@/lib/monthly";
 import { displayName, shortNames, specLine } from "@/lib/names";
 import { MAX_COLUMNS } from "@/lib/state";
 import { KM_PER_MI, useUnits, type Units } from "@/lib/units";
@@ -32,6 +33,10 @@ export interface Col {
   setOverride: <K extends keyof ColumnInputs>(k: K, val: ColumnInputs[K]) => void;
   resetOverride: (k: keyof ColumnInputs) => void;
   setPayment: (p: Payment) => void;
+  setOwned: (owned: boolean) => void; // "I already own it": cash, with today's value in place of a purchase
+  canLease: boolean; // false for model years no longer sold new
+  pending: boolean; // electric or plug-in car waiting for the home-charging answer: no totals shown yet
+  rebateOtherNet?: number; // net cost with the federal EV rebate the other way (set only when the car qualifies)
   remove: () => void;
 }
 
@@ -60,8 +65,12 @@ export function CompareGrid({
   onAdd,
   details,
   setDetails,
+  monthly,
+  setMonthly,
   controls,
 }: {
+  monthly: boolean; // headline numbers per month instead of for the whole period
+  setMonthly: (m: boolean) => void;
   controls?: React.ReactNode; // switches that act on the table
   cols: Col[];
   shared: SharedInputs;
@@ -77,7 +86,6 @@ export function CompareGrid({
   const bodyRef = useRef<HTMLDivElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
   const [compact, setCompact] = useState(false);
-  const [monthly, setMonthly] = useState(false); // headline numbers per month instead of for the whole period
 
   // Once the page has scrolled past the top of the column headers, the sticky header shrinks to name + payment option
   // Hysteresis: when the header shrinks, the browser keeps the content in place by scrolling up by the height it lost,
@@ -386,23 +394,26 @@ function ColumnHeader({ c, isLowest, basis, compact }: { c: Col; isLowest: boole
           {v.availabilityNote && <span className="block text-warn">{v.availabilityNote}</span>}
         </p>
       )}
-      <p className={`text-[11px] ${compact ? "hidden" : ""} ${priceTag(c).verified ? "font-medium text-accent" : "text-muted"}`}>{priceTag(c).text}</p>
+      <p className={`text-[13px] ${compact ? "hidden" : ""} ${priceTag(c).verified ? "font-medium text-accent" : "text-muted"}`}>
+        {priceTag(c).text}: <span className="font-medium text-fg">{money(c.inputs.price)}</span>
+      </p>
       <div className={`flex flex-wrap items-center gap-2 ${compact ? "mt-1" : "mt-4"}`}>
         <div className="inline-flex rounded-full border border-line p-0.5 text-xs" role="group" aria-label={`Payment option for ${name}`}>
-          {(["loan", "lease", "cash"] as const).map((p) => (
+          {/* A model year no longer sold new can't be leased, so the choice isn't offered */}
+          {(["loan", "lease", "cash"] as const).filter((p) => p !== "lease" || c.canLease).map((p) => (
             <button
               key={p}
               type="button"
-              aria-pressed={c.inputs.payment === p}
+              aria-pressed={c.inputs.payment === p && !c.inputs.owned}
               onClick={() => c.setPayment(p)}
-              className={`rounded-full px-2 py-1 capitalize sm:px-3 ${c.inputs.payment === p ? "bg-accent text-on-accent" : "text-muted hover:text-fg print:hidden"}`}
+              className={`rounded-full px-2 py-1 capitalize sm:px-3 ${c.inputs.payment === p && !c.inputs.owned ? "bg-accent text-on-accent" : "text-muted hover:text-fg print:hidden"}`}
             >
               {p}
             </button>
           ))}
         </div>
         {/* New or used changes the price, fees and loan rate, so it is a clear choice (leases are always new) */}
-        {c.inputs.payment === "lease" ? (
+        {c.inputs.owned ? null : c.inputs.payment === "lease" ? (
           <span className="rounded-full border border-line px-2.5 py-1 text-xs text-muted">New (lease)</span>
         ) : (
           <div className="inline-flex rounded-full border border-line p-0.5 text-xs" role="group" aria-label={`New or used, ${name}`}>
@@ -419,6 +430,16 @@ function ColumnHeader({ c, isLowest, basis, compact }: { c: Col; isLowest: boole
             ))}
           </div>
         )}
+        {/* Comparing a car you already have with one you might buy: nothing is paid to get it */}
+        <button
+          type="button"
+          aria-pressed={!!c.inputs.owned}
+          onClick={() => c.setOwned(!c.inputs.owned)}
+          title="Choose this if you already own this car and want to compare keeping it with buying another"
+          className={`whitespace-nowrap rounded-full border px-2.5 py-1 text-xs ${compact ? "hidden" : ""} ${c.inputs.owned ? "border-accent bg-accent text-on-accent" : "border-line text-muted hover:text-fg print:hidden"}`}
+        >
+          {c.inputs.owned ? "✓ I already own it" : "I already own it"}
+        </button>
         {isLowest && compact && (
           <span className="eyebrow text-accent" title={basis === "running" ? "Lowest running costs" : "Lowest net cost"}>
             Lowest cost
@@ -449,41 +470,98 @@ function SummaryRows({
   lowest: { index: number; basis: "net" | "running" } | null;
 }) {
   const names = shortNames(cols.map((c) => ({ v: c.v, payment: c.inputs.payment })));
-  const metric = (c: Col) => (lowest?.basis === "running" ? c.result.runningCost : c.result.netCost);
+  // Older links can leave a cash price out; then every column is shown on running costs, so one row never mixes two bases
+  const running = cols.some((c) => c.result.priceExcluded);
+  const metric = (c: Col) => (running ? c.result.runningCost : c.result.netCost);
   const best = lowest && cols.length > 1 ? cols[lowest.index] : null;
   const period = `${years} year${years > 1 ? "s" : ""}`;
   const per = (c: Col, v: number) => (monthly ? v / c.result.months : v);
+  // An electric car waiting for the home-charging answer shows no numbers at all
+  const wait = (c: Col, node: React.ReactNode) => (c.pending ? <span className="text-muted">—</span> : node);
+  const small = "mt-1 block text-[13px] font-normal leading-snug text-muted";
   const rows: { label: string; val: (c: Col) => React.ReactNode }[] = [
     {
-      label: monthly ? "Your real cost per month" : `Your real cost over ${period}`,
-      val: (c) => (
-        <>
-          <span className="text-3xl font-light tracking-tight sm:text-[2.6rem] sm:leading-none">{money(monthly ? c.result.perMonth : c.result.netCost)}</span>
-          {c.result.priceExcluded ? (
-            <span className="mt-1 block text-xs font-normal text-warn">Purchase price not included — compare running costs for like-for-like.</span>
-          ) : c.result.resaleValue ? (
-            <span className="prose-serif mt-2 block text-xs font-normal italic text-muted">after selling the car at the end</span>
-          ) : (
-            <span className="mt-1 block text-xs font-normal text-muted">No resale (lease)</span>
-          )}
-          {best === c && (
-            <ul className="mt-2 space-y-0.5 text-xs text-accent">
-              {cols.map((o, j) =>
-                o === c ? null : (
-                  <li key={o.key}>
-                    {money(per(c, metric(o) - metric(c)))} less {monthly ? "a month " : ""}{lowest?.basis === "running" ? "to run " : ""}than {names[j]}
-                  </li>
-                ),
-              )}
-            </ul>
-          )}
-        </>
-      ),
+      label: running ? (monthly ? "Running costs per month" : `Running costs over ${period}`) : monthly ? "Your real cost per month" : `Your real cost over ${period}`,
+      val: (c) =>
+        c.pending ? (
+          <span className="block text-[15px] font-normal leading-snug text-fg">Answer the charging question above to see this car&rsquo;s cost.</span>
+        ) : (
+          <>
+            <span className="text-3xl font-light tracking-tight sm:text-[2.6rem] sm:leading-none">{money(per(c, metric(c)))}</span>
+            {running ? (
+              <span className="mt-1 block text-[13px] font-normal text-warn">Fuel, insurance and upkeep only. No purchase price, payments or resale are counted for any car.</span>
+            ) : c.result.owned ? (
+              <span className="prose-serif mt-2 block text-[13px] font-normal italic text-muted">already yours: running costs plus the value the car loses</span>
+            ) : c.result.resaleValue ? (
+              <span className="prose-serif mt-2 block text-[13px] font-normal italic text-muted">after selling the car at the end</span>
+            ) : (
+              <span className="mt-1 block text-[13px] font-normal text-muted">No resale: a leased car is handed back</span>
+            )}
+            {best === c && (
+              <ul className="mt-2 space-y-0.5 text-[13px] text-accent">
+                {cols.map((o, j) =>
+                  o === c ? null : (
+                    <li key={o.key}>
+                      {money(per(c, metric(o) - metric(c)))} less {monthly ? "a month " : ""}{running ? "to run " : ""}than {names[j]}
+                    </li>
+                  ),
+                )}
+              </ul>
+            )}
+            {!running && c.rebateOtherNet !== undefined && <RebateQuestion c={c} monthly={monthly} />}
+          </>
+        ),
     },
-    monthly ? { label: `Over ${period}`, val: (c) => money(c.result.netCost) } : { label: "Per month", val: (c) => money(c.result.perMonth) },
-    { label: `Total paid over ${period}, before selling`, val: (c) => <span className="text-muted">{money(c.result.totalCost)}</span> },
-    { label: units === "km" ? "Per kilometre" : "Per mile", val: (c) => perDistance(c.result.perKm, units) },
-    { label: "Running costs only", val: (c) => money(c.result.runningCost) },
+    // What a buyer means by "monthly": the payment itself, then everything regular that leaves the account
+    {
+      label: "Loan or lease payment",
+      val: (c) =>
+        wait(
+          c,
+          c.result.monthlyPayment > 0 ? (
+            <>
+              <span className="font-medium">{money(c.result.monthlyPayment)} a month</span>
+              <span className={small}>
+                or about {money(monthlyMoney(c.result).biweekly)} every two weeks{c.inputs.payment === "lease" ? ", GST included" : `, for ${c.inputs.loanTermMonths} months`}
+              </span>
+            </>
+          ) : c.result.owned ? (
+            <span className="text-muted">None: already yours</span>
+          ) : (
+            <>
+              <span className="text-muted">None</span>
+              {!c.result.priceExcluded && <span className={small}>{money(c.result.upfront)} paid once, up front</span>}
+            </>
+          ),
+        ),
+    },
+    {
+      label: "Leaves your account each month",
+      val: (c) =>
+        wait(
+          c,
+          <>
+            <span className="font-medium">about {money(monthlyMoney(c.result).leavesAccount)}</span>
+            <span className={small}>
+              {c.result.monthlyPayment > 0 ? "payment, " : ""}fuel, insurance, upkeep and registration in year 1; tires and repairs are extra
+            </span>
+          </>,
+        ),
+    },
+    ...(running
+      ? []
+      : [
+          monthly
+            ? { label: `Your real cost over ${period}`, val: (c: Col) => wait(c, money(c.result.netCost)) }
+            : { label: "Average per month, after resale", val: (c: Col) => wait(c, money(c.result.perMonth)) },
+          {
+            label: `Total paid over ${period}, before selling`,
+            // a car you already own is not paid for again: only its running costs leave your account
+            val: (c: Col) => wait(c, <span className="text-muted">{money(c.result.totalCost - (c.result.owned ? c.result.price : 0))}</span>),
+          },
+          { label: units === "km" ? "Per kilometre" : "Per mile", val: (c: Col) => wait(c, perDistance(c.result.perKm, units)) },
+          { label: "Running costs only", val: (c: Col) => wait(c, money(c.result.runningCost)) },
+        ]),
   ];
   return (
     <div className="pb-6 pt-4">
@@ -503,9 +581,43 @@ function SummaryRows({
       ))}
       {lowest && cols.length > 1 && (
         <p className="prose-serif sticky left-0 pt-3 text-xs italic text-muted">
-          “Lowest cost” compares {lowest.basis === "net" ? "your real cost: everything you pay, less what the car sells for at the end (net cost)" : "running costs only, because a cash column leaves out its purchase price"}.
+          “Lowest cost” compares {lowest.basis === "net" ? "your real cost: everything you pay, less what the car sells for at the end (net cost)" : "running costs only, because a cash column leaves out its purchase price. Switch on “Include purchase price for cash” below to compare the full cost"}.
         </p>
       )}
+    </div>
+  );
+}
+
+/**
+ * The federal EV rebate has conditions we can't check (one per person, where the car is built), so the person decides.
+ * Until they say yes it is not counted, and the cost the other way is always shown.
+ */
+function RebateQuestion({ c, monthly }: { c: Col; monthly: boolean }) {
+  const offered = c.inputs.rebateOffered ?? 0;
+  const counted = !!c.inputs.rebateExpected;
+  const other = monthly ? (c.rebateOtherNet ?? 0) / c.result.months : (c.rebateOtherNet ?? 0);
+  const name = displayName(c.v);
+  return (
+    <div className="no-print mt-3 rounded-sm border border-accent/40 bg-accent-soft px-3 py-3 text-[13px] font-normal leading-snug text-fg" role="group" aria-label={`Federal EV rebate, ${name}`}>
+      <p className="font-medium">Do you expect the {money(offered)} federal EV rebate?</p>
+      <p className="mt-1 text-muted">New cars only, one per person, and the car must be built in Canada or a free-trade partner country. Ask the dealer.</p>
+      <div className="mt-2 inline-flex rounded-full border border-line bg-white p-0.5" role="group" aria-label={`Count the rebate for ${name}`}>
+        {[true, false].map((yes) => (
+          <button
+            key={String(yes)}
+            type="button"
+            aria-pressed={counted === yes}
+            onClick={() => c.setOverride("rebateExpected", yes)}
+            className={`min-h-9 rounded-full px-4 py-1.5 ${counted === yes ? "bg-accent text-on-accent" : "text-muted hover:text-fg"}`}
+          >
+            {yes ? "Yes" : "No"}
+          </button>
+        ))}
+      </div>
+      <p className="mt-2">
+        {counted ? "Counted." : "Not counted."} {counted ? "Without" : "With"} it: <span className="font-medium">{money(other)}</span>
+        {monthly ? " a month" : ""}.
+      </p>
     </div>
   );
 }
@@ -613,7 +725,11 @@ function buildSections(shared: SharedInputs, units: Units): Section[] {
                 ? null
                 : "rebate" in c.overrides
                   ? "You set this to $0."
-                  : rebateReason(c.v, c.inputs.payment, c.inputs.condition, c.inputs.price + c.inputs.freightPdi + c.inputs.docFee + c.inputs.levies, c.inputs.leaseTermMonths, shared.currentYear);
+                  : c.inputs.owned
+                    ? "Not counted: you already own this car."
+                    : (c.inputs.rebateOffered ?? 0) > 0
+                      ? `Not counted yet. Answer the rebate question under this car's cost to count ${money(c.inputs.rebateOffered ?? 0)}.`
+                      : rebateReason(c.v, c.inputs.payment, c.inputs.condition, c.inputs.price + c.inputs.freightPdi + c.inputs.docFee + c.inputs.levies, c.inputs.leaseTermMonths, shared.currentYear);
             return (
               <div>
                 {moneyEdit("rebate")(c)}
@@ -624,7 +740,7 @@ function buildSections(shared: SharedInputs, units: Units): Section[] {
           text: txt("rebate"),
         },
         { id: "down", label: "Down payment", applies: is("loan", "lease"), cell: moneyEdit("downPayment"), text: txt("downPayment") },
-        { id: "trade", label: "Trade-in value", tip: "Reduces the amount GST is charged on.", applies: is("loan"), cell: moneyEdit("tradeIn"), text: txt("tradeIn") },
+        { id: "trade", label: "Trade-in value", tip: "What the dealer gives you for your old car. It also reduces the amount GST is charged on.", applies: (c) => is("loan", "cash")(c) && !c.inputs.owned && !c.result.priceExcluded, cell: moneyEdit("tradeIn"), text: txt("tradeIn") },
       ],
     },
     {
@@ -821,8 +937,10 @@ function buildSections(shared: SharedInputs, units: Units): Section[] {
       cell: (c) =>
         c.result.priceExcluded ? (
           <span className="font-normal text-muted">Not counted (cash price left out)</span>
+        ) : c.result.owned ? (
+          <span className="font-normal text-muted">$0 (already yours)</span>
         ) : (
-          money(c.result.upfront + (c.inputs.payment === "loan" ? c.result.tradeIn : 0))
+          money(c.result.upfront + (c.inputs.payment === "loan" || c.inputs.payment === "cash" ? c.result.tradeIn : 0))
         ),
       text: (c) => String(c.result.upfront),
     },
@@ -846,8 +964,9 @@ function buildSections(shared: SharedInputs, units: Units): Section[] {
 
 /** The price label under a car's name: verified, estimated, used or changed by the user. */
 function priceTag(c: Col): { text: string; verified: boolean } {
+  if (c.inputs.owned) return { text: "price" in c.overrides ? "Worth today (your number)" : "Worth today (our estimate)", verified: false };
   if ("price" in c.overrides) return { text: "Your price", verified: false };
-  if (c.inputs.condition === "used") return { text: "Estimated used price", verified: false };
+  if (c.inputs.condition === "used") return { text: "Estimated used price today", verified: false };
   if (c.v.msrpStatus === "official") return { text: `✓ Official price${c.trim ? ` · ${c.trim}` : ""}`, verified: true };
   return c.v.msrpStatus === "verified" ? { text: "✓ Verified price", verified: true } : { text: "Estimated price", verified: false };
 }

@@ -33,6 +33,33 @@ describe("summary sentence", () => {
   });
 });
 
+describe("summary sentence after the user review", () => {
+  const civic = { fullName: "2027 Honda Civic", shortName: "Honda Civic", result: r({ payment: "loan", netCost: 54023, runningCost: 30372, ownershipCost: 40071, interestPaid: 6350, resaleValue: 16420 }) };
+  const tesla = { fullName: "2027 Tesla Model 3", shortName: "Tesla Model 3", result: r({ payment: "lease", netCost: 58870, runningCost: 26292, ownershipCost: 32578, interestPaid: 0, resaleValue: 0 }) };
+  it("a leased car loses because of its lease payments, never 'lower resale value'", () => {
+    const text = summarySentence([civic, tesla], 5, "net");
+    expect(text).toContain("The Tesla Model 3 is $4,080 cheaper to run, but its lease payments cancel that out.");
+    expect(text).not.toContain("resale value");
+  });
+  it("says who owns the car at the end when a lease is compared with a purchase", () => {
+    expect(summarySentence([civic, tesla], 5, "net")).toContain("With a loan or cash you own the car at the end; with a lease you hand it back.");
+    expect(summarySentence([civic, { ...civic, shortName: "Honda Civic (cash)" }], 5, "net")).not.toContain("hand it back");
+  });
+  it("names lease charges for driving past the limit", () => {
+    const far = { ...tesla, result: r({ ...tesla.result, excessKmCharge: 14918 }) };
+    expect(summarySentence([civic, far], 5, "net")).toContain("The Tesla Model 3 lease includes $14,918 in charges for driving more than the lease allows.");
+  });
+  it("explains how a car you already own is counted", () => {
+    const mine = { fullName: "2012 Toyota Corolla", shortName: "Toyota Corolla", result: r({ payment: "cash", owned: true, netCost: 31417, runningCost: 29978, ownershipCost: 5300, resaleValue: 3860 }) };
+    expect(summarySentence([civic, mine], 5, "net")).toContain("You already own the Toyota Corolla, so nothing is paid to get it; we count the value it loses while you keep it.");
+  });
+  it("in the per-month view the sentence is in monthly terms", () => {
+    const a = { fullName: "A car", shortName: "A", result: r({ netCost: 30000, runningCost: 20000 }) };
+    const b = { fullName: "B car", shortName: "B", result: r({ netCost: 36000, runningCost: 21000 }) };
+    expect(summarySentence([a, b], 5, "net", true)).toBe("The A car saves you $100 a month compared with the B.");
+  });
+});
+
 describe("break-even lines", () => {
   it("names the distance at which the rival wins, against the person's own distance", () => {
     expect(breakEvenLines("Toyota RAV4", "Honda CR-V", { km: 23400, rivalWinsAbove: true }, null, 10000, 8)).toEqual([

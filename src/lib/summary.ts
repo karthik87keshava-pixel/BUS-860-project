@@ -23,14 +23,36 @@ function joinWords(words: string[]) {
   return `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}`;
 }
 
-export function summarySentence(cars: SummaryCar[], years: number, basis: "net" | "running"): string {
+/**
+ * Plain facts a first-time buyer needs beside the headline: who owns the car at the end, lease charges for driving
+ * past the limit, and how a car the person already owns is counted. One sentence each, only when they apply.
+ */
+function dealNotes(cars: SummaryCar[]): string {
+  let text = "";
+  const leased = cars.filter((c) => c.result.payment === "lease");
+  if (leased.length && leased.length < cars.length) text += " With a loan or cash you own the car at the end; with a lease you hand it back.";
+  for (const c of leased) {
+    if (c.result.excessKmCharge > 0) text += ` The ${c.shortName} lease includes ${money(c.result.excessKmCharge)} in charges for driving more than the lease allows.`;
+  }
+  for (const c of cars) {
+    if (c.result.owned) text += ` You already own the ${c.shortName}, so nothing is paid to get it; we count the value it loses while you keep it.`;
+  }
+  return text;
+}
+
+export function summarySentence(cars: SummaryCar[], years: number, basis: "net" | "running", monthly = false): string {
   if (!cars.length) return "";
   const period = `${years} year${years > 1 ? "s" : ""}`;
+  // "Per month" view: the same gaps, spread over the months, so the sentence matches the numbers below it
+  const amount = (x: number) => (monthly ? `${money(x / (years * 12))} a month` : money(x));
+  const over = monthly ? "" : ` over ${period}`;
   if (cars.length === 1) {
     const c = cars[0];
-    return c.result.priceExcluded
-      ? `Over ${period}, the ${c.fullName} costs ${money(c.result.netCost)} to run, or ${money(c.result.perMonth)} a month (purchase price not included).`
-      : `Over ${period}, the ${c.fullName} costs ${money(c.result.netCost)} after resale, or ${money(c.result.perMonth)} a month.`;
+    return (
+      (c.result.priceExcluded
+        ? `Over ${period}, the ${c.fullName} costs ${money(c.result.netCost)} to run, or ${money(c.result.perMonth)} a month (purchase price not included).`
+        : `Over ${period}, the ${c.fullName} costs ${money(c.result.netCost)} after resale, or ${money(c.result.perMonth)} a month.`) + dealNotes(cars)
+    );
   }
 
   const value = (c: SummaryCar) => (basis === "net" ? c.result.netCost : c.result.runningCost);
@@ -39,13 +61,13 @@ export function summarySentence(cars: SummaryCar[], years: number, basis: "net" 
   const saving = value(next) - value(best);
 
   if (basis === "running") {
-    return `A cash purchase price is left out, so this compares running costs only: the ${best.fullName} costs ${money(saving)} less to run over ${period} than the ${next.shortName}.`;
+    return `A cash purchase price is left out, so this compares running costs only: the ${best.fullName} costs ${amount(saving)} less to run${over} than the ${next.shortName}.`;
   }
 
   let text =
     saving < 1
       ? `The ${best.fullName} and the ${next.shortName} cost about the same over ${period}.`
-      : `The ${best.fullName} saves you ${money(saving)} over ${period} compared with the ${next.shortName}${cars.length > 2 ? `, the next cheapest of your ${cars.length} cars` : ""}.`;
+      : `The ${best.fullName} saves you ${amount(saving)}${over} compared with the ${next.shortName}${cars.length > 2 ? `, the next cheapest of your ${cars.length} cars` : ""}.`;
 
   // Is another car cheaper to run but dearer overall? Explain why, using the biggest differences.
   const rival = ranked
@@ -56,21 +78,28 @@ export function summarySentence(cars: SummaryCar[], years: number, basis: "net" 
     const runGap = best.result.runningCost - rival.result.runningCost;
     const p = parts(rival.result);
     const q = parts(best.result);
-    const reasons = [
-      { word: rival.result.payment === "lease" ? "lease payments" : "higher price", gap: p.buying - q.buying },
-      { word: "interest", gap: p.interest - q.interest },
-      { word: "lower resale value", gap: q.resale - p.resale },
-    ]
+    // A leased car is handed back, so it has no resale value and no loan interest: its lease payments are the reason.
+    // (Counting "resale $0" as a lower resale value blamed the wrong thing.)
+    const rivalLeased = rival.result.payment === "lease";
+    const reasons = (
+      rivalLeased
+        ? [{ word: "lease payments", gap: p.buying - (q.buying - q.resale) }]
+        : [
+            { word: "higher price", gap: p.buying - q.buying },
+            { word: "interest", gap: p.interest - q.interest },
+            { word: "lower resale value", gap: best.result.payment === "lease" ? 0 : q.resale - p.resale },
+          ]
+    )
       .filter((r) => r.gap > 0)
       .sort((a, b) => b.gap - a.gap);
     // Name the biggest reason, plus a second one if it is also large (at least half the running-cost gap)
     const named = reasons.filter((r, i) => i === 0 || (i === 1 && r.gap >= runGap / 2)).map((r) => r.word);
     if (named.length) {
       const plural = named.length > 1 || named[0] === "lease payments";
-      text += ` The ${rival.shortName} is ${money(runGap)} cheaper to run, but its ${joinWords(named)} cancel${plural ? "" : "s"} that out.`;
+      text += ` The ${rival.shortName} is ${amount(runGap)} cheaper to run, but its ${joinWords(named)} cancel${plural ? "" : "s"} that out.`;
     }
   }
-  return text;
+  return text + dealNotes(cars);
 }
 
 const pctText = (x: number) => `${Math.round(x * 100)}%`;

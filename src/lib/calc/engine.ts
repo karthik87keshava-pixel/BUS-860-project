@@ -147,6 +147,7 @@ export function calculateColumn(v: VehicleFacts, s: SharedInputs, c: ColumnInput
     luxuryTax: c.luxuryTax,
     rebate: c.rebate,
     tradeIn: c.tradeIn,
+    owned: c.payment === "cash" && !!c.owned,
     years,
     runningCost,
     notes,
@@ -156,7 +157,7 @@ export function calculateColumn(v: VehicleFacts, s: SharedInputs, c: ColumnInput
   const taxableBuy = c.price + c.freightPdi + c.docFee + c.levies + c.luxuryTax - c.tradeIn;
 
   if (c.payment === "cash") {
-    const gst = GST * taxableBuy;
+    const gst = c.owned ? 0 : GST * taxableBuy; // a car you already own is not bought again
     const purchase = taxableBuy + gst - c.rebate; // what leaves your bank account at the start (trade-in already netted)
     const priceExcluded = !s.includeCashPrice;
     if (priceExcluded) notes.push("Purchase price not included — compare running costs for like-for-like.");
@@ -169,7 +170,7 @@ export function calculateColumn(v: VehicleFacts, s: SharedInputs, c: ColumnInput
       ...base,
       gst,
       downPayment: 0,
-      upfront: priceExcluded ? 0 : purchase,
+      upfront: priceExcluded || c.owned ? 0 : purchase,
       monthlyPayment: 0,
       paymentsInPeriod: 0,
       interestPaid: 0,

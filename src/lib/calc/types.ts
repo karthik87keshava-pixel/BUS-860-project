@@ -82,7 +82,7 @@ export interface SharedInputs {
   winterPenaltyGas: number; // extra fuel used in winter months, e.g. 0.15 = +15%
   winterPenaltyHybrid: number;
   winterPenaltyEv: number; // extra electricity used in winter months
-  includeCashPrice: boolean; // team rule: cash purchase price is a sunk cost unless this is on
+  includeCashPrice: boolean; // on by default since the December 2026 user review; off leaves cash prices out (older links)
   currentYear: number; // the year purchases happen (sets vehicle age for used cars and rebate amounts)
 }
 
@@ -95,7 +95,10 @@ export interface ColumnInputs {
   docFee: number;
   levies: number; // federal A/C excise tax + Alberta tire levy
   luxuryTax: number;
-  rebate: number; // federal EVAP rebate (0 if not eligible)
+  rebate: number; // federal EVAP rebate counted (0 if not eligible, or if the person has not said they expect it)
+  rebateOffered?: number; // what the rebate would be for this car and deal, whether or not it is counted
+  rebateExpected?: boolean; // the person said they expect to get the rebate
+  owned?: boolean; // cash only: the person already owns the car (nothing to buy; the value it loses is counted)
   downPayment: number;
   tradeIn: number;
   // loan
@@ -172,6 +175,7 @@ export interface ColumnResult {
   perMonth: number; // netCost / months
   perKm: number; // netCost / totalKm
   priceExcluded: boolean; // cash column with "include purchase price" off
+  owned?: boolean; // the person already owns the car: `price` is today's value, and nothing is paid up front
   years: YearRow[];
   cumulative: number[]; // cost to date if the period ended at the end of each year (index 0 = year 1)
   notes: string[];

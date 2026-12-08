@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { calculateColumn, defaultShared, lowestCost, resolveColumn, type ColumnInputs, type Payment, type SharedInputs } from "@/lib/calc";
+import { calculateColumn, canLease, defaultShared, lowestCost, resolveColumn, type ColumnInputs, type Payment, type SharedInputs } from "@/lib/calc";
 import { displayName, shortNames } from "@/lib/names";
 import { decodeState, emptyState, encodeState, MAX_COLUMNS, type Answers, type ComparisonState } from "@/lib/state";
 import { CHARGING, regionLabel, trafficLabel } from "@/lib/questionnaire";
@@ -33,6 +33,7 @@ export function CompareTool() {
   const [vehicles, setVehicles] = useState<Record<string, VehicleWithPhoto>>({});
   const [adding, setAdding] = useState(false);
   const [details, setDetails] = useState(false); // full breakdown and charts below the key numbers
+  const [monthly, setMonthly] = useState(false); // headline numbers (and the sentence above them) per month
   const [savedId, setSavedId] = useState<string | null>(null);
   const [savedName, setSavedName] = useState("");
   const [message, setMessage] = useState("");
@@ -125,20 +126,36 @@ export function CompareTool() {
 
   const update = useCallback((fn: (s: ComparisonState) => ComparisonState) => setState((s) => fn(structuredClone(s))), []);
 
+  // An electric or plug-in car's cost depends heavily on where it is charged, so nothing is assumed: until the
+  // question is answered, those columns show no total and no car is named the cheapest.
+  const chargingAnswered = "homeCharging" in state.shared;
+
   const cols: Col[] = useMemo(
     () =>
       state.columns.flatMap((c, i) => {
         const v0 = vehicles[c.vehicleId];
         if (!v0) return [];
         const v = withTrim(v0, c.trim);
-        const inputs = resolveColumn(v, shared, c.payment, c.overrides);
+        // An older model year is no longer sold new, so it can't be leased (older links may still ask for it)
+        const leasable = canLease(v, shared.currentYear);
+        const payment: Payment = c.payment === "lease" && !leasable ? "cash" : c.payment;
+        const inputs = resolveColumn(v, shared, payment, c.overrides);
         const result = calculateColumn(v, shared, inputs);
+        // The federal EV rebate is a yes/no question on the column: show the cost the other way too
+        const rebateAsk = (inputs.rebateOffered ?? 0) > 0 && !("rebate" in c.overrides);
+        const otherNet = rebateAsk
+          ? calculateColumn(v, shared, resolveColumn(v, shared, payment, { ...c.overrides, rebateExpected: !c.overrides.rebateExpected })).netCost
+          : undefined;
+        const plugIn = v.fuelType === "ev" || v.fuelType === "phev";
         return [
           {
             key: `${i}-${c.vehicleId}`,
             v,
             inputs,
             result,
+            canLease: leasable,
+            pending: plugIn && !chargingAnswered,
+            rebateOtherNet: otherNet,
             overrides: c.overrides,
             trim: currentTrim(v.trims, c.trim)?.name,
             setTrim: (name: string) =>
@@ -162,6 +179,17 @@ export function CompareTool() {
             setPayment: (p: Payment) =>
               update((s) => {
                 s.columns[i].payment = p;
+                delete s.columns[i].overrides.owned; // choosing a way to pay means the car is being bought
+                return s;
+              }),
+            setOwned: (owned: boolean) =>
+              update((s) => {
+                s.columns[i].payment = "cash";
+                if (owned) s.columns[i].overrides.owned = true;
+                else delete s.columns[i].overrides.owned;
+                // today's value replaces the price, so a typed purchase price or new/used choice no longer applies
+                delete s.columns[i].overrides.price;
+                delete s.columns[i].overrides.condition;
                 return s;
               }),
             remove: () =>
@@ -172,15 +200,16 @@ export function CompareTool() {
           },
         ];
       }),
-    [state.columns, vehicles, shared, update],
+    [state.columns, vehicles, shared, update, chargingAnswered],
   );
 
-  const lowest = lowestCost(cols.map((c) => c.result));
+  const needCharging = cols.some((c) => c.pending);
+  const lowest = needCharging ? null : lowestCost(cols.map((c) => c.result));
   const loading = state.columns.length > cols.length;
 
-  const addVehicle = (vehicleId: string, payment: Payment) => {
+  const addVehicle = (vehicleId: string, payment: Payment, owned = false) => {
     update((s) => {
-      if (s.columns.length < MAX_COLUMNS) s.columns.push({ vehicleId, payment, overrides: {} });
+      if (s.columns.length < MAX_COLUMNS) s.columns.push({ vehicleId, payment, overrides: owned ? { owned: true } : {} });
       return s;
     });
     setAdding(false);
@@ -255,7 +284,7 @@ export function CompareTool() {
     trafficLabel(shared.cityShare),
     `${shared.years} year${shared.years > 1 ? "s" : ""}`,
     regionLabel(state.answers?.region, shared.winterMonths),
-    ...(hasPlugIn ? [shared.homeCharging ? "home charging" : "no home charging"] : []),
+    ...(hasPlugIn ? [needCharging ? "home charging not answered yet" : shared.homeCharging ? "home charging" : "no home charging"] : []),
   ].join(" · ");
   // Net cost split into parts for the "Where the money goes" bars (sums of existing results only)
   const money = cols.map((c, i) => {
@@ -268,30 +297,41 @@ export function CompareTool() {
       name: `${c.v.year} ${short[i]}`,
       total: r.netCost,
       parts: [r.ownershipCost - r.interestPaid - r.resaleValue, r.interestPaid, energy, insurance, upkeep, r.runningCost - energy - insurance - upkeep],
-      note: r.priceExcluded ? "Purchase price not included (cash)." : c.inputs.payment === "lease" ? "Lease: the first part is the lease payments and fees." : undefined,
+      note: r.priceExcluded
+        ? "Purchase price not included (cash)."
+        : r.owned
+          ? "Already yours: the first part is the value the car loses while you keep it."
+          : c.inputs.payment === "lease"
+            ? "Lease: the first part is the lease payments and fees."
+            : undefined,
     };
   });
   // Break-even points between the cheapest car and the next cheapest (only when net cost decides; a cash column with
   // its price left out is compared on running costs, where resale and price don't apply)
   const changeLines = useMemo(() => {
-    if (cols.length < 2 || lowest?.basis !== "net") return [];
+    if (cols.length < 2 || needCharging || lowest?.basis !== "net") return [];
     const ranked = cols.map((c, i) => ({ c, i })).sort((a, b) => a.c.result.netCost - b.c.result.netCost);
     const [w, r] = ranked;
     const car = (c: Col) => ({ v: c.v, payment: c.inputs.payment, overrides: c.overrides });
+    // A car you already own has no purchase price to set against its resale value
+    const resale = r.c.result.owned ? null : resaleBreakEven(w.c.result, r.c.result, r.c.inputs.price);
     return breakEvenLines(
       short[r.i],
       short[w.i],
       breakEvenKm(car(w.c), car(r.c), shared),
-      resaleBreakEven(w.c.result, r.c.result, r.c.inputs.price),
+      resale,
       kmYear,
       shared.years,
     );
-  }, [cols, lowest?.basis, shared, kmYear]); // eslint-disable-line react-hooks/exhaustive-deps
-  const summary = summarySentence(
-    cols.map((c, i) => ({ fullName: displayName(c.v), shortName: short[i], result: c.result })),
-    shared.years,
-    lowest?.basis ?? "net",
-  );
+  }, [cols, lowest?.basis, shared, kmYear, needCharging]); // eslint-disable-line react-hooks/exhaustive-deps
+  const summary = needCharging
+    ? ""
+    : summarySentence(
+        cols.map((c, i) => ({ fullName: displayName(c.v), shortName: short[i], result: c.result })),
+        shared.years,
+        lowest?.basis ?? "net",
+        monthly,
+      );
 
   return (
     <div>
@@ -352,6 +392,35 @@ export function CompareTool() {
 
       {loading && <p className="mx-auto max-w-7xl px-4 text-sm text-muted sm:px-6">Loading vehicles…</p>}
 
+      {/* Asked as soon as an electric or plug-in car is in the comparison. Nothing is assumed until it is answered. */}
+      {needCharging && (
+        <div className="no-print mx-auto max-w-7xl px-4 pb-4 pt-2 sm:px-6">
+          <div className="max-w-4xl rounded-sm border border-accent bg-accent-soft px-5 py-5" role="group" aria-labelledby="charge-q">
+            <p className="label text-accent">One more question</p>
+            <p id="charge-q" className="title mt-2 text-xl sm:text-2xl">
+              Can you charge at home?
+            </p>
+            <p className="mt-2 text-[15px] leading-snug text-fg">
+              Charging at home costs much less than public fast charging. We won&rsquo;t guess, because it can change an electric car&rsquo;s cost by thousands of
+              dollars. Electric cars show no total until you answer.
+            </p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              {CHARGING.map((o) => (
+                <button
+                  key={o.id}
+                  type="button"
+                  onClick={() => applyAnswers(o.homeCharging ? { homeCharging: true, homeChargeShare: o.homeChargeShare } : { homeCharging: false })}
+                  className="btn-line min-h-11 px-5 py-2.5 text-left text-[15px] text-fg"
+                >
+                  <span className="block font-medium">{o.label}</span>
+                  <span className="block text-xs text-muted">{o.hint}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Plain-English summary, based on net cost after resale (the same number the "Lowest cost" badge uses) */}
       {summary && (
         <div className="mx-auto max-w-7xl px-4 pb-4 pt-2 sm:px-6">
@@ -376,26 +445,6 @@ export function CompareTool() {
       <SharedPanel shared={shared} changed={state.shared} set={setShared} reset={resetShared} open={fineTune} setOpen={setFineTune} summary={drivingLine} />
       </div>
 
-      {/* Asked only once an electric or plug-in car is in the comparison */}
-      {hasPlugIn && !("homeCharging" in state.shared) && (
-        <div className="no-print mx-auto max-w-7xl px-4 pb-3 sm:px-6">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-sm border border-accent/40 bg-accent-soft px-5 py-4 text-sm" role="group" aria-label="Can you charge at home?">
-            <span className="title text-base">Can you charge at home?</span>
-            {CHARGING.map((o) => (
-              <button
-                key={o.id}
-                type="button"
-                title={o.hint}
-                onClick={() => applyAnswers(o.homeCharging ? { homeCharging: true, homeChargeShare: o.homeChargeShare } : { homeCharging: false })}
-                className="btn-line px-4 py-1.5 text-fg"
-              >
-                {o.label}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
       <CompareGrid
         cols={cols}
         shared={shared}
@@ -403,10 +452,14 @@ export function CompareTool() {
         onAdd={() => setAdding(true)}
         details={details}
         setDetails={setDetails}
+        monthly={monthly}
+        setMonthly={setMonthly}
         controls={
-          <>
+          // Cash prices are counted by default. The switch only appears on older links that left them out,
+          // so those can be put on the same footing as the other cars.
+          shared.includeCashPrice ? undefined : (
             <Toggle checked={shared.includeCashPrice} onChange={(v) => setShared("includeCashPrice", v)} label="Include purchase price for cash" />
-          </>
+          )
         }
       />
 

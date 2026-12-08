@@ -231,7 +231,7 @@ export function defaultShared(currentYear = 2026): SharedInputs {
     winterPenaltyGas: SOURCES.winterPenaltyGas.value,
     winterPenaltyHybrid: SOURCES.winterPenaltyHybrid.value,
     winterPenaltyEv: SOURCES.winterPenaltyEv.value,
-    includeCashPrice: false,
+    includeCashPrice: true,
     currentYear,
   };
 }

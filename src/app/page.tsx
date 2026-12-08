@@ -166,7 +166,7 @@ export default async function Home() {
             <p className="eyebrow text-white/85">Made for Alberta</p>
             <h2 className="title mt-4 text-3xl sm:text-5xl">Long winters. Rush hour on the Henday. No PST.</h2>
             <p className="prose-serif mt-5 text-white/90">
-              A car costs something different here. Fairdrive starts with Alberta numbers, and four quick questions make them yours.
+              A car costs something different here. Fairdrive starts with Alberta numbers, and a few quick questions make them yours.
             </p>
             <Link href="/compare" className="btn-ghost eyebrow mt-8 inline-block px-7 py-3.5">
               Make it yours
@@ -340,7 +340,7 @@ export default async function Home() {
           <ol className="mt-16 grid gap-12 md:grid-cols-3">
             {[
               ["Pick up to four cars", "Search, or choose year, make, model and version. Then pick loan, lease or cash."],
-              ["Answer four quick questions", "How far you drive, when you drive, how long you'll keep the car and where you live."],
+              ["Answer a few quick questions", "How far you drive, when you drive, how long you'll keep the car and where you live."],
               ["Compare like for like", "One clear answer, the real cost after resale, per month and per km, and a year-by-year chart."],
             ].map(([title, text], i) => (
               <Reveal as="li" key={title} delay={i * 140} className="text-center">

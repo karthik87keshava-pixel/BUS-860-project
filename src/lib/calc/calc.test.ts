@@ -9,6 +9,8 @@ import {
   blended,
   calculateColumn,
   energyCost,
+  canLease,
+  defaultShared,
   evapRebate,
   rebateReason,
   loanBalance,
@@ -299,11 +301,16 @@ describe("Defaults from a real vehicle", () => {
     expect(c.freightPdi).toBe(0);
     expect(c.rebate).toBe(0);
   });
-  it("a lease is always new and gets the EV rebate when under the cap", () => {
+  it("a lease is always new; the EV rebate is offered when under the cap but only counted once expected", () => {
     const c = resolveColumn(ev, shared, "lease");
     expect(c.condition).toBe("new");
     expect(c.leaseTermMonths).toBe(60);
-    expect(c.rebate).toBe(5000);
+    expect(c.rebateOffered).toBe(5000);
+    expect(c.rebate).toBe(0); // nothing is assumed until the person says yes
+    expect(resolveColumn(ev, shared, "lease", { rebateExpected: true }).rebate).toBe(5000);
+    expect(resolveColumn(ev, shared, "lease", { rebateExpected: false }).rebate).toBe(0);
+    // an amount typed by the person still wins
+    expect(resolveColumn(ev, shared, "lease", { rebate: 2000 }).rebate).toBe(2000);
   });
   it("cumulative cost ends at the net cost", () => {
     const r = calculateColumn(gasCar, shared, { ...baseColumn, payment: "loan", downPayment: 5000 });
@@ -337,5 +344,48 @@ describe("Phase 1 defaults", () => {
   it("uses the carmaker's own freight when it is known", () => {
     expect(resolveColumn({ ...ev, freight: 2795 }, shared, "cash").freightPdi).toBe(2795);
     expect(resolveColumn(ev, shared, "cash").freightPdi).toBe(SOURCES.freightPdi.value);
+  });
+});
+
+describe("User review fixes (December 2026)", () => {
+  const old: VehicleFacts = { ...gasCar, year: 2012, latestFamilyYear: 2027, msrp: 17100, make: "Toyota" };
+  it("a cash purchase price is counted by default, so cash and loan are compared on the same footing", () => {
+    expect(defaultShared(2026).includeCashPrice).toBe(true);
+    const s = { ...shared, includeCashPrice: defaultShared(2026).includeCashPrice };
+    const cash = calculateColumn(gasCar, s, { ...baseColumn, payment: "cash" });
+    expect(cash.priceExcluded).toBe(false);
+    expect(cash.upfront).toBeGreaterThan(baseColumn.price);
+    const loan = calculateColumn(gasCar, s, { ...baseColumn, payment: "loan" });
+    expect(lowestCost([loan, cash])?.basis).toBe("net");
+    // paying cash saves exactly the loan interest
+    expect(loan.netCost - cash.netCost).toBeCloseTo(loan.interestPaid, 4);
+  });
+  it("a cash buyer's trade-in lowers GST and the cash paid, not the cost of the car", () => {
+    const none = calculateColumn(gasCar, shared, { ...baseColumn, payment: "cash" });
+    const traded = calculateColumn(gasCar, shared, { ...baseColumn, payment: "cash", tradeIn: 8000 });
+    expect(none.upfront - traded.upfront).toBeCloseTo(8000 * 1.05, 4);
+    expect(none.netCost - traded.netCost).toBeCloseTo(8000 * 0.05, 4); // only the GST saved
+  });
+  it("a car you already own: no purchase, fees or GST; its cost is running costs plus the value it loses", () => {
+    const c = resolveColumn(old, shared, "cash", { owned: true });
+    expect(c.owned).toBe(true);
+    expect(c.condition).toBe("used");
+    expect([c.freightPdi, c.docFee, c.levies, c.luxuryTax, c.rebate, c.tradeIn]).toEqual([0, 0, 0, 0, 0, 0]);
+    const r = calculateColumn(old, shared, c);
+    expect(r.owned).toBe(true);
+    expect(r.gst).toBe(0);
+    expect(r.upfront).toBe(0);
+    expect(r.netCost).toBeCloseTo(r.runningCost + (c.price - r.resaleValue), 4);
+    // buying the same car with cash costs more: the documentation fee and GST
+    const bought = calculateColumn(old, shared, resolveColumn(old, shared, "cash"));
+    expect(bought.netCost).toBeGreaterThan(r.netCost);
+  });
+  it("owned applies to cash only", () => {
+    expect(resolveColumn(old, shared, "loan", { owned: true }).owned).toBe(false);
+  });
+  it("only model years still sold new can be leased", () => {
+    expect(canLease(old, 2026)).toBe(false);
+    expect(canLease(gasCar, 2026)).toBe(true);
+    expect(canLease({ ...gasCar, year: 2025, latestFamilyYear: 2025 }, 2026)).toBe(true); // last year's model, still the newest
   });
 });

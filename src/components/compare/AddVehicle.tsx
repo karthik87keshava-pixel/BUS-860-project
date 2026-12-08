@@ -1,5 +1,5 @@
 "use client";
-// "Add vehicle" dialog: type-ahead search, or Year → Make → Model → Version, then Loan / Lease / Cash.
+// "Add vehicle" dialog: type-ahead search, or Year → Make → Model → Version, then Loan / Lease / Cash / I own it.
 import { useEffect, useRef, useState } from "react";
 import type { Payment } from "@/lib/calc";
 import { money } from "@/lib/format";
@@ -32,10 +32,11 @@ export function AddVehicle({
   initialQuery?: string; // typed on the home page
   open: boolean;
   onClose: () => void;
-  onAdd: (vehicleId: string, payment: Payment) => void;
+  onAdd: (vehicleId: string, payment: Payment, owned?: boolean) => void;
   initialPayment?: Payment;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
   const [q, setQ] = useState(initialQuery);
   const [hits, setHits] = useState<Hit[]>([]);
   const [searching, setSearching] = useState(false);
@@ -49,6 +50,8 @@ export function AddVehicle({
   const [versions, setVersions] = useState<Hit[]>([]);
   const [picked, setPicked] = useState<Hit | null>(null);
   const [payment, setPayment] = useState<Payment>(initialPayment);
+  const [owned, setOwned] = useState(false); // "I already own it" (added as cash, with today's value instead of a purchase)
+  const [chosePayment, setChosePayment] = useState(false); // once the person picks a way to pay, we stop suggesting one
   const [max, setMax] = useState(budget ? String(budget) : "");
   useEffect(() => setMax(budget ? String(budget) : ""), [budget]);
   const maxNum = Number(max.replace(/[^0-9]/g, "")) || 0;
@@ -56,9 +59,22 @@ export function AddVehicle({
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
-    if (open && !d.open) d.showModal();
+    if (open && !d.open) {
+      d.showModal();
+      // showModal() puts the cursor on the first button (Close); typing should go straight into the search box
+      searchRef.current?.focus();
+    }
     if (!open && d.open) d.close();
   }, [open]);
+
+  // A model year no longer sold new can't be leased. For cars about ten years old or more, cash is the likelier way
+  // to pay, so it is suggested until the person chooses for themselves.
+  const pick = (h: Hit | null) => {
+    setPicked(h);
+    if (!h) return;
+    if (h.used && payment === "lease") setPayment("loan");
+    if (!chosePayment) setPayment(h.used && h.year <= new Date().getFullYear() - 10 ? "cash" : h.used && initialPayment === "lease" ? "loan" : initialPayment);
+  };
 
   useEffect(() => {
     if (!open || years.length) return;
@@ -108,7 +124,7 @@ export function AddVehicle({
         .then((r) => r.json())
         .then((d) => {
           setVersions(d.versions ?? []);
-          if (d.versions?.length === 1) setPicked(d.versions[0]);
+          if (d.versions?.length === 1) pick(d.versions[0]);
         });
   };
 
@@ -117,10 +133,12 @@ export function AddVehicle({
   };
   const add = () => {
     if (!picked) return;
-    onAdd(picked.id, payment);
+    onAdd(picked.id, owned ? "cash" : payment, owned);
     setQ("");
     setHits([]);
     setPicked(null);
+    setOwned(false);
+    setChosePayment(false);
   };
 
   const shownYears = showOld ? years : years.filter((y) => y >= 2015);
@@ -149,6 +167,7 @@ export function AddVehicle({
           </label>
           <input
             id="vehicle-search"
+            ref={searchRef}
             autoFocus
             type="search"
             placeholder='Try "2024 civic hybrid", "2026 f-150" or "model y"'
@@ -190,7 +209,7 @@ export function AddVehicle({
                 <li key={h.id}>
                   <button
                     type="button"
-                    onClick={() => setPicked(h)}
+                    onClick={() => pick(h)}
                     className={`flex w-full items-baseline justify-between gap-3 border-b border-line px-4 py-2.5 text-left text-sm last:border-0 hover:bg-soft ${picked?.id === h.id ? "bg-accent-soft" : ""}`}
                   >
                     <span>
@@ -236,13 +255,14 @@ export function AddVehicle({
             <Select
               label="4. Version"
               value={picked && versions.some((v) => v.id === picked.id) ? picked.id : ""}
-              onChange={(id) => setPicked(versions.find((v) => v.id === id) ?? null)}
+              onChange={(id) => pick(versions.find((v) => v.id === id) ?? null)}
               disabled={!versions.length}
             >
               <option value="">Choose a version</option>
               {versions.map((v) => (
                 <option key={v.id} value={v.id}>
-                  {displayModel(v.model, v.make)} · {specLine(v as Pick<Vehicle, "fuelType" | "version">)} — {money(v.msrp)}
+                  {displayModel(v.model, v.make)} · {specLine(v as Pick<Vehicle, "fuelType" | "version">)} — {money(v.price ?? v.msrp)}
+                  {v.used ? " used, est." : ""}
                 </option>
               ))}
             </Select>
@@ -256,21 +276,52 @@ export function AddVehicle({
                 {picked.year} {picked.make} {displayModel(picked.model, picked.make)}
               </span>
               <span className="block text-xs text-muted">{specLine(picked as Pick<Vehicle, "fuelType" | "version">)}</span>
+              <span className="block text-xs text-muted">
+                {picked.used ? `About ${money(picked.price ?? picked.msrp)} used today (our estimate)` : `${money(picked.price ?? picked.msrp)} new`}, before fees and GST.
+                {picked.used ? ` A ${picked.year} model is sold used, so it can't be leased.` : ""}
+              </span>
             </p>
           ) : (
             <p className="mb-3 text-sm text-muted">Pick a vehicle above.</p>
           )}
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <fieldset className="flex gap-2" aria-label="Payment option">
-              {(["loan", "lease", "cash"] as const).map((p) => (
-                <label
-                  key={p}
-                  className={`cursor-pointer rounded-full border px-4 py-1.5 text-sm capitalize ${payment === p ? "border-accent bg-accent text-on-accent" : "border-line bg-panel"}`}
-                >
-                  <input type="radio" name="payment" value={p} checked={payment === p} onChange={() => setPayment(p)} className="sr-only" />
-                  {p}
-                </label>
-              ))}
+            <fieldset className="flex flex-wrap gap-2" aria-label="How you will pay">
+              {(["loan", "lease", "cash"] as const)
+                .filter((p) => p !== "lease" || !picked?.used)
+                .map((p) => (
+                  <label
+                    key={p}
+                    className={`flex min-h-11 cursor-pointer items-center rounded-full border px-4 py-1.5 text-sm capitalize ${payment === p && !owned ? "border-accent bg-accent text-on-accent" : "border-line bg-panel"}`}
+                  >
+                    <input
+                      type="radio"
+                      name="payment"
+                      value={p}
+                      checked={payment === p && !owned}
+                      onChange={() => {
+                        setPayment(p);
+                        setOwned(false);
+                        setChosePayment(true);
+                      }}
+                      className="sr-only"
+                    />
+                    {p}
+                  </label>
+                ))}
+              <label className={`flex min-h-11 cursor-pointer items-center rounded-full border px-4 py-1.5 text-sm ${owned ? "border-accent bg-accent text-on-accent" : "border-line bg-panel"}`}>
+                <input
+                  type="radio"
+                  name="payment"
+                  value="owned"
+                  checked={owned}
+                  onChange={() => {
+                    setOwned(true);
+                    setChosePayment(true);
+                  }}
+                  className="sr-only"
+                />
+                I already own it
+              </label>
             </fieldset>
             <button
               type="button"

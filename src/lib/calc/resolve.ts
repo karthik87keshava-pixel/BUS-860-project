@@ -23,6 +23,11 @@ export function defaultCondition(v: VehicleFacts, currentYear: number): Conditio
   return v.year >= currentYear || (v.year >= latest && v.year >= currentYear - 1) ? "new" : "used";
 }
 
+/** A lease is only offered on a model year that is still sold new. */
+export function canLease(v: VehicleFacts, currentYear: number): boolean {
+  return defaultCondition(v, currentYear) === "new";
+}
+
 /** Approximate age in years when bought: a 2025 model bought in late 2026 is about 1.75 years old. */
 export function ageAtPurchase(v: VehicleFacts, condition: Condition, currentYear: number): number {
   if (condition === "new") return 0;
@@ -111,21 +116,27 @@ export function residualDefault(v: VehicleFacts, months: number): number {
 }
 
 export function resolveColumn(v: VehicleFacts, s: SharedInputs, payment: Payment, overrides: Overrides = {}): ColumnInputs {
+  // "I already own it": nothing is bought, so there are no fees, GST, rebate or trade-in. The car's value today
+  // stands in for the price, because keeping the car means giving up what it could be sold for.
+  const owned = payment === "cash" && !!overrides.owned;
   // A lease is always on a new car.
-  const condition: Condition = payment === "lease" ? "new" : (overrides.condition ?? defaultCondition(v, s.currentYear));
+  const condition: Condition = payment === "lease" ? "new" : owned ? "used" : (overrides.condition ?? defaultCondition(v, s.currentYear));
   const ageAtStart = overrides.ageAtStart ?? ageAtPurchase(v, condition, s.currentYear);
   const ret = retentionParams(v);
   const retentionYear1 = overrides.retentionYear1 ?? ret.year1;
   const retentionYearly = overrides.retentionYearly ?? ret.yearly;
 
   const price = overrides.price ?? (condition === "new" ? v.msrp : roundTo(v.msrp * retention(ageAtStart, retentionYear1, retentionYearly), 100));
-  const freightPdi = overrides.freightPdi ?? (condition === "new" ? (v.freight ?? SOURCES.freightPdi.value) : 0);
-  const docFee = overrides.docFee ?? SOURCES.docFee.value;
-  const levies = overrides.levies ?? (condition === "new" ? SOURCES.levies.value : 0);
-  const lux = overrides.luxuryTax ?? (condition === "new" ? Math.round(luxuryTax(price)) : 0);
+  const freightPdi = owned ? 0 : (overrides.freightPdi ?? (condition === "new" ? (v.freight ?? SOURCES.freightPdi.value) : 0));
+  const docFee = owned ? 0 : (overrides.docFee ?? SOURCES.docFee.value);
+  const levies = owned ? 0 : (overrides.levies ?? (condition === "new" ? SOURCES.levies.value : 0));
+  const lux = owned ? 0 : (overrides.luxuryTax ?? (condition === "new" ? Math.round(luxuryTax(price)) : 0));
 
   const leaseTermMonths = overrides.leaseTermMonths ?? Math.min(60, Math.max(24, s.years * 12));
-  const rebate = overrides.rebate ?? evapRebate(v, payment, condition, price + freightPdi + docFee + levies, leaseTermMonths, s.currentYear);
+  // The rebate has conditions we can't check (one per person, where the car is made), so it is only counted once the
+  // person says they expect it, or types an amount.
+  const rebateOffered = owned ? 0 : evapRebate(v, payment, condition, price + freightPdi + docFee + levies, leaseTermMonths, s.currentYear);
+  const rebate = owned ? 0 : (overrides.rebate ?? (overrides.rebateExpected ? rebateOffered : 0));
 
   const factors = CLASS_FACTORS[v.classBucket];
   const luxury = LUXURY_MAKES.has(v.make) ? 1.3 : 1;
@@ -140,8 +151,11 @@ export function resolveColumn(v: VehicleFacts, s: SharedInputs, payment: Payment
     levies,
     luxuryTax: lux,
     rebate,
+    rebateOffered,
+    rebateExpected: !!overrides.rebateExpected,
+    owned,
     downPayment: overrides.downPayment ?? (payment === "loan" ? roundTo(price * 0.1, 500) : 0),
-    tradeIn: overrides.tradeIn ?? 0,
+    tradeIn: owned ? 0 : (overrides.tradeIn ?? 0),
     apr: overrides.apr ?? (condition === "new" ? SOURCES.loanApr.value : SOURCES.usedLoanApr.value),
     loanTermMonths: overrides.loanTermMonths ?? SOURCES.loanTermMonths.value,
     leaseRate: overrides.leaseRate ?? SOURCES.leaseRate.value,

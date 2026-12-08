@@ -202,15 +202,22 @@ export default function HowWeCalculate() {
         never added to the total.
       </Formula>
       <Formula title="Cash">
-        Price + fees + luxury tax + GST − rebate. By the team&rsquo;s rule a cash purchase is a sunk cost, so by default the price is <strong>not</strong>{" "}
-        added (and resale is not subtracted). Turn on &ldquo;Include purchase price for cash&rdquo; to add both.
+        Price + fees + luxury tax + GST − rebate − trade-in, all paid on day one, and resale is subtracted at the end, the same as for a loan. The
+        purchase price is <strong>always counted</strong>, so a cash car and a financed car are compared on the same footing. (Until December 2026 the
+        price was left out by default; a user review showed that made a cheap used car look only a few hundred dollars cheaper than a new one.)
+      </Formula>
+      <Formula title="A car you already own">
+        Choose &ldquo;I own it&rdquo; to compare keeping your car with buying another. Nothing is paid to get it, so there are no fees or GST. Its cost is
+        its running costs plus the value it loses while you keep it: what it would sell for today, less what it will sell for at the end.
       </Formula>
       <Formula title="Taxes and rebates">
         GST 5%, no PST in Alberta. Federal luxury tax on cars over $100,000: the lesser of 10% of the price and 20% of the amount over $100,000. Federal EV
         rebate (EVAP): ${SOURCES.evap.value.ev.toLocaleString("en-CA")} electric, ${SOURCES.evap.value.phev.toLocaleString("en-CA")} plug-in hybrid, new cars
         with a final price of ${SOURCES.evap.value.cap.toLocaleString("en-CA")} or less; leases of 48+ months get the full amount, 36 / 24 / 12 months get
         75% / 50% / 25%. It drops to ${SOURCES.evap.value.from2027.ev.toLocaleString("en-CA")} / ${SOURCES.evap.value.from2027.phev.toLocaleString("en-CA")}{" "}
-        on January 1, 2027. Alberta has no provincial rebate.
+        on January 1, 2027. Alberta has no provincial rebate. The rebate is <strong>only counted when you say you expect it</strong> (a Yes / No question
+        under the car&rsquo;s cost), because it is one per person and depends on where the car is built, which we can&rsquo;t check. The cost the other way
+        is shown beside the question.
       </Formula>
       <Formula title="Depreciation and resale">
         Value kept after t years = 1 − (1 − Y1) × t in year 1, then Y1 × R<sup>t−1</sup> to year 5, then a slower rate (R + 3 points). Defaults: Y1 ={" "}
