@@ -9,7 +9,9 @@ import { distance } from "@/lib/format";
 import { currentYear } from "@/lib/site";
 import { useUnits } from "@/lib/units";
 import { CHARGING, regionLabel, trafficLabel } from "@/lib/questionnaire";
-import { breakEvenLines, summarySentence } from "@/lib/summary";
+import { summarySentence, verdict } from "@/lib/summary";
+import { dealerQuestions } from "@/lib/dealer";
+import { confidence, rankPair } from "@/lib/whatif";
 import { supabase, isSupabaseConfigured, useSession } from "@/lib/supabase";
 import type { Photo, Vehicle } from "@/lib/vehicle-types";
 import { AddVehicle } from "./AddVehicle";
@@ -21,6 +23,8 @@ import { Questionnaire } from "./Questionnaire";
 import { currentTrim, withTrim } from "@/lib/trim";
 import { breakEvenKm, resaleBreakEven } from "@/lib/breakeven";
 import { SharedPanel } from "./SharedPanel";
+import { TryChanging } from "./TryChanging";
+import { Verdict } from "./Verdict";
 
 type VehicleWithPhoto = Vehicle & { photo?: Photo | null };
 
@@ -35,7 +39,6 @@ export function CompareTool() {
   const [loaded, setLoaded] = useState(false);
   const [vehicles, setVehicles] = useState<Record<string, VehicleWithPhoto>>({});
   const [adding, setAdding] = useState(false);
-  const [details, setDetails] = useState(false); // full breakdown and charts below the key numbers
   const [monthly, setMonthly] = useState(false); // headline numbers (and the sentence above them) per month
   const [savedId, setSavedId] = useState<string | null>(null);
   const [savedName, setSavedName] = useState("");
@@ -374,24 +377,78 @@ export function CompareTool() {
             : undefined,
     };
   });
-  // Break-even points between the cheapest car and the next cheapest (only when net cost decides; a cash column with
-  // its price left out is compared on running costs, where resale and price don't apply)
-  const changeLines = useMemo(() => {
-    if (cols.length < 2 || needCharging || lowest?.basis !== "net") return [];
-    const ranked = cols.map((c, i) => ({ c, i })).sort((a, b) => a.c.result.netCost - b.c.result.netCost);
-    const [w, r] = ranked;
+  // The verdict compares the cheapest car with the next cheapest. "How sure is this?" uses the existing break-even
+  // checks: distance (1,000 to 100,000 km a year) and the resale the runner-up would need to tie.
+  const basis = lowest?.basis ?? "net";
+  const pair = !needCharging && cols.length > 1 ? rankPair(cols.map((c) => c.result), basis) : null;
+  const fullNames = cols.map((c) => displayName(c.v));
+  const verdictText = pair ? verdict(cols.map((c, i) => ({ fullName: fullNames[i], shortName: short[i], result: c.result })), shared.years, basis) : null;
+  const sure = useMemo(() => {
+    if (!pair || !verdictText) return null;
+    const w = cols[pair.winner];
+    const r = cols[pair.rival];
     const car = (c: Col) => ({ v: c.v, payment: c.inputs.payment, overrides: c.overrides });
+    const km = breakEvenKm(car(w), car(r), shared);
     // A car you already own has no purchase price to set against its resale value
-    const resale = r.c.result.owned ? null : resaleBreakEven(w.c.result, r.c.result, r.c.inputs.price);
-    return breakEvenLines(
-      short[r.i],
-      short[w.i],
-      breakEvenKm(car(w.c), car(r.c), shared),
-      resale,
-      kmYear,
-      shared.years,
+    const resale = basis === "net" && !r.result.owned ? resaleBreakEven(w.result, r.result, r.inputs.price) : null;
+    const level = confidence(km, resale, basis === "net" ? r.result.netCost - w.result.netCost : r.result.runningCost - w.result.runningCost, basis === "net" ? w.result.netCost : w.result.runningCost);
+    const n = (x: number) => Math.round(x).toLocaleString("en-CA");
+    const pc = (x: number) => `${Math.round(x * 100)}%`;
+    const parts: string[] = [];
+    if (verdictText.tooClose) parts.push("The two costs are within 3% of each other, which is inside the margin of these estimates.");
+    parts.push(
+      km
+        ? `The ${short[pair.rival]} would win if you drove ${km.rivalWinsAbove ? "more" : "less"} than ${n(km.km)} km a year (you drive ${n(kmYear)}).`
+        : `Distance doesn't change it: the ${short[pair.winner]} stays cheaper anywhere from 1,000 to 100,000 km a year.`,
     );
-  }, [cols, lowest?.basis, shared, kmYear, needCharging]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (resale)
+      parts.push(
+        resale.neededShare > 1
+          ? `Resale can't change it: even selling for its full price, the ${short[pair.rival]} would cost more.`
+          : `The ${short[pair.rival]} would need to keep ${pc(resale.neededShare)} of its value to tie (we assume ${pc(resale.currentShare)}).`,
+      );
+    return { level, why: parts.join(" ") };
+  }, [cols, shared, basis, kmYear, pair?.winner, pair?.rival, verdictText?.tooClose]); // eslint-disable-line react-hooks/exhaustive-deps
+  const defaults = useMemo(() => defaultShared(currentYear()), []);
+  const questions = needCharging ? [] : dealerQuestions(cols.map((c, i) => ({ name: short[i], inputs: c.inputs, result: c.result, ins: c.v.ins })), shared.years);
+  // Slider actions: they change the same inputs as the boxes in the breakdown
+  const setDistance = (km: number) =>
+    update((s) => {
+      s.shared.kmMode = "yearly";
+      s.shared.kmPerYear = km;
+      return s;
+    });
+  const setGas = (offset: number) =>
+    update((s) => {
+      const o = Math.round(offset * 100) / 100;
+      if (Math.abs(o) < 0.001) {
+        delete s.shared.gasRegular;
+        delete s.shared.gasPremium;
+      } else {
+        s.shared.gasRegular = Math.round((defaults.gasRegular + o) * 1000) / 1000;
+        s.shared.gasPremium = Math.round((defaults.gasPremium + o) * 1000) / 1000;
+      }
+      return s;
+    });
+  const setLoanRate = (apr: number) =>
+    update((s) => {
+      cols.forEach((c, i) => {
+        if (c.inputs.payment === "loan" && s.columns[i]) s.columns[i].overrides.apr = Math.round(apr * 10000) / 10000;
+      });
+      return s;
+    });
+  // "Reset to defaults": the slider values go back to our estimates. The distance stays as the person answered.
+  const resetSliders = () =>
+    update((s) => {
+      delete s.shared.gasRegular;
+      delete s.shared.gasPremium;
+      for (const c of s.columns) {
+        delete c.overrides.apr;
+        delete c.overrides.insurancePerYear;
+        delete c.overrides.retentionYearly;
+      }
+      return s;
+    });
   const summary = needCharging
     ? ""
     : summarySentence(
@@ -506,44 +563,56 @@ export function CompareTool() {
         </div>
       )}
 
-      {/* Plain-English summary, based on net cost after resale (the same number the "Lowest cost" badge uses) */}
-      {summary && (
-        <div className="mx-auto max-w-7xl px-4 pb-4 pt-2 sm:px-6">
-          <p aria-live="polite" className="max-w-4xl border-l border-accent pl-5 prose-serif text-xl leading-snug sm:pl-6 sm:text-2xl">
-            {summary}
-          </p>
-          {changeLines.length > 0 && (
-            <div className="mt-4 max-w-4xl pl-5 sm:pl-6">
-              <p className="label text-accent">What would change the answer</p>
-              <ul className="mt-2 space-y-1.5 text-[15px] leading-snug text-fg">
-                {changeLines.map((l) => (
-                  <li key={l}>{l}</li>
-                ))}
-                {/* Each car is costed as if it did all the driving, which is not how a two-car household works */}
-                {hasPlugIn && cols.some((c) => c.v.fuelType !== "ev" && c.v.fuelType !== "phev") && (
-                  <li>
-                    Two cars at home? Each car here is costed as if it did all your driving. If the electric car would do the city trips and another car the
-                    road trips, enter only the kilometres each would really drive.
-                  </li>
-                )}
-              </ul>
-            </div>
-          )}
+      {/* The answer first (two or more cars): the verdict card, and the sliders that could change it */}
+      {pair && verdictText && sure && lowest ? (
+        <div className="mx-auto grid max-w-7xl items-start gap-6 px-4 pb-6 pt-2 sm:px-6 lg:grid-cols-2">
+          <Verdict cols={cols} names={short} fullNames={fullNames} text={verdictText} confidence={sure.level} why={sure.why} lowest={lowest} years={shared.years} />
+          <TryChanging
+            cols={cols}
+            names={short}
+            shared={shared}
+            defaults={defaults}
+            basis={basis}
+            pair={pair}
+            setDistance={setDistance}
+            setGas={setGas}
+            setLoanRate={setLoanRate}
+            onReset={resetSliders}
+            footnote={
+              // Each car is costed as if it did all the driving, which is not how a two-car household works
+              hasPlugIn && cols.some((c) => c.v.fuelType !== "ev" && c.v.fuelType !== "phev") ? (
+                <>
+                  Two cars at home? Each car here is costed as if it did all your driving. If the electric car would do the city trips and another car the road
+                  trips, enter only the kilometres each would really drive.
+                </>
+              ) : undefined
+            }
+          />
         </div>
+      ) : (
+        summary && (
+          <div className="mx-auto max-w-7xl px-4 pb-4 pt-2 sm:px-6">
+            <p aria-live="polite" className="max-w-4xl border-l border-accent pl-5 prose-serif text-xl leading-snug sm:pl-6 sm:text-2xl">
+              {summary}
+            </p>
+          </div>
+        )
       )}
-
 
       {/* Fine-tune: the driving answers and shared prices, at the top so changes are easy to find */}
       <SharedPanel shared={shared} changed={state.shared} set={setShared} reset={resetShared} open={fineTune} setOpen={setFineTune} summary={drivingLine} />
       </div>
+
+      {/* Where the money goes, then the cost over time, right under the answer and the settings */}
+      {cols.length > 0 && !needCharging && <MoneyChart cars={money} years={shared.years} />}
+      {cols.length > 1 && !needCharging && <CostChart names={names} labels={short} cumulative={cols.map((c) => c.result.cumulative)} />}
+
 
       <CompareGrid
         cols={cols}
         shared={shared}
         lowest={lowest}
         onAdd={() => setAdding(true)}
-        details={details}
-        setDetails={setDetails}
         monthly={monthly}
         setMonthly={setMonthly}
         controls={
@@ -555,9 +624,30 @@ export function CompareTool() {
         }
       />
 
-      {cols.length > 0 && details && <MoneyChart cars={money} years={shared.years} />}
-
-      {cols.length > 0 && details && <CostChart names={names} labels={short} cumulative={cols.map((c) => c.result.cumulative)} />}
+      {/* Next steps: questions to take to the dealer, and a printable summary */}
+      {questions.length > 0 && (
+        <section aria-labelledby="dealer-title" className="mx-auto max-w-7xl px-4 pt-10 sm:px-6">
+          <div className="rounded-sm bg-soft p-5 sm:p-7">
+            <h2 id="dealer-title" className="title text-2xl">
+              Questions to ask the dealer
+            </h2>
+            <ol className="mt-3 list-decimal space-y-2 pl-5 text-[15px] leading-snug">
+              {questions.map((q) => (
+                <li key={q}>{q}</li>
+              ))}
+            </ol>
+            <div className="no-print mt-5 flex flex-wrap gap-3">
+              <button type="button" onClick={() => window.print()} className="btn-gold label min-h-11 px-5 py-3">
+                Download summary (PDF)
+              </button>
+              <button type="button" onClick={copyLink} className="btn-line label min-h-11 px-5 py-3">
+                Share link
+              </button>
+            </div>
+            <p className="no-print mt-2 text-xs text-muted">Choose &ldquo;Save as PDF&rdquo; in the print window.</p>
+          </div>
+        </section>
+      )}
 
       <p className="mx-auto max-w-7xl px-4 pt-8 text-xs text-muted sm:px-6">
         How every number is worked out: <Link href="/how-we-calculate" className="text-accent underline underline-offset-2">How we calculate</Link>.

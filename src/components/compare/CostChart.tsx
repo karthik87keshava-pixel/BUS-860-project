@@ -3,6 +3,7 @@
 // between the cheapest and the most expensive option.
 import { useEffect, useState } from "react";
 import { CartesianGrid, LabelList, Legend, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { roundGap } from "@/lib/summary";
 import { money } from "@/lib/format";
 
 // Blue, orange, green and amber (validated for colour-blind separation on white);
@@ -120,7 +121,7 @@ export function CostChart({ names, labels, cumulative }: { names: string[]; labe
                     <g>
                       <rect x={x} y={y - 11} width={w} height={22} rx={2} fill="#ffffff" stroke="#7d6548" className="chart-badge" />
                       <text x={x + w / 2} y={y + 4} textAnchor="middle" fontSize={narrow ? 11 : 12} fontWeight={600} fill="#5f4b33" className="chart-ink">
-                        {money(hi - lo)}
+                        {money(roundGap(hi - lo))}
                       </text>
                     </g>
                   );
@@ -132,7 +133,7 @@ export function CostChart({ names, labels, cumulative }: { names: string[]; labe
       </div>
       {names.length > 1 && hi - lo >= 1 && (
         <p className="mt-2 text-sm text-muted">
-          The bronze bracket at year {years} marks the {money(hi - lo)} gap between the cheapest and the most expensive option.
+          The bronze bracket at year {years} marks the {money(roundGap(hi - lo))} gap between the cheapest and the most expensive option.
         </p>
       )}
       {/* Screen-reader copy of the chart. Wrapped, because a table ignores sr-only sizing and would widen the page on phones. */}

@@ -1,0 +1,108 @@
+"use client";
+// The answer first: which car, how much less it costs a month, why, and how sure we are.
+// Then each car's key number, per month, per km or over the whole period.
+import { useState } from "react";
+import { money, perDistance } from "@/lib/format";
+import type { Verdict as VerdictText } from "@/lib/summary";
+import type { Confidence } from "@/lib/whatif";
+import { useUnits } from "@/lib/units";
+import { BodyOutline } from "./BodyOutline";
+import type { Col } from "./CompareGrid";
+
+type Metric = "month" | "km" | "total";
+
+export function Verdict({
+  cols,
+  names,
+  fullNames,
+  text,
+  confidence,
+  why,
+  lowest,
+  years,
+}: {
+  cols: Col[];
+  names: string[];
+  fullNames: string[];
+  text: VerdictText;
+  confidence: Confidence;
+  why: string;
+  lowest: { index: number; basis: "net" | "running" };
+  years: number;
+}) {
+  const { units } = useUnits();
+  const [metric, setMetric] = useState<Metric>("month");
+  const running = lowest.basis === "running";
+  const total = (c: Col) => (running ? c.result.runningCost : c.result.netCost);
+  const value = (c: Col) =>
+    metric === "month" ? money(total(c) / c.result.months) : metric === "km" ? perDistance(total(c) / Math.max(1, c.result.totalKm), units) : money(total(c));
+  const caption = {
+    month: running ? "a month to run" : "a month, after resale",
+    km: running ? "to run" : "after resale",
+    total: running ? `to run over ${years} years` : `over ${years} years, after resale`,
+  }[metric];
+  const tabs: [Metric, string][] = [
+    ["month", "Per month"],
+    ["km", units === "km" ? "Per km" : "Per mile"],
+    ["total", `Total, ${years} years`],
+  ];
+
+  return (
+    <section aria-labelledby="verdict-title" className="rounded-sm border border-line-strong bg-white p-5 sm:p-7">
+      <p className="label text-accent">The answer</p>
+      <h2 id="verdict-title" aria-live="polite" className="title mt-2 text-3xl leading-tight sm:text-4xl">
+        {text.headline}
+      </h2>
+      <p className="prose-serif mt-3 text-base leading-relaxed sm:text-lg">{text.detail}</p>
+      <div className="mt-5 border-t border-line pt-4">
+        <p className="text-[15px]">
+          <span className="font-semibold">How sure is this?</span>{" "}
+          <span className={`rounded-full px-2.5 py-0.5 font-semibold ${confidence === "Low" ? "bg-warn/10 text-warn" : "bg-accent-soft text-accent"}`}>{confidence}</span>
+        </p>
+        <p className="mt-2 text-sm leading-snug text-muted">{why}</p>
+      </div>
+
+      <div className="no-print mt-6 flex flex-wrap gap-2 text-xs" role="group" aria-label="Show each car's cost per month, per kilometre or in total">
+        {tabs.map(([m, label]) => (
+          <button
+            key={m}
+            type="button"
+            aria-pressed={metric === m}
+            onClick={() => setMetric(m)}
+            className={`min-h-9 rounded-full border px-3.5 py-1.5 tracking-wide ${metric === m ? "border-fg bg-fg text-white" : "border-line text-muted hover:text-fg"}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <div className={`mt-3 grid gap-3 ${cols.length > 2 ? "grid-cols-2" : "grid-cols-2"}`}>
+        {cols.map((c, i) => {
+          const win = lowest.index === i;
+          return (
+            <a
+              key={c.key}
+              href={`#car-${c.key}`}
+              className={`block border p-3 transition hover:border-fg ${win ? "border-accent bg-accent-soft" : "border-line"}`}
+            >
+              <span className="block aspect-[16/9] overflow-hidden bg-soft">
+                {c.v.photo ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={c.v.photo.url} alt="" className="h-full w-full object-cover" loading="lazy" />
+                ) : (
+                  <BodyOutline body={c.v.body} className="h-full w-full p-2" />
+                )}
+              </span>
+              <span className="mt-2 block text-sm font-semibold leading-snug" title={fullNames[i]}>
+                {fullNames[i]}
+              </span>
+              <span className="title mt-2 block text-2xl">{c.pending ? "—" : value(c)}</span>
+              <span className="block text-xs text-muted">{caption}</span>
+              {win && <span className="eyebrow mt-1 block text-[11px] text-accent">Lowest cost</span>}
+              <span className="sr-only">{names[i]}</span>
+            </a>
+          );
+        })}
+      </div>
+    </section>
+  );
+}

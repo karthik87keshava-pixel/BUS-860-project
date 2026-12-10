@@ -79,6 +79,23 @@ export function summarySentence(cars: SummaryCar[], years: number, basis: "net" 
         ? `Too close to call: the ${best.fullName} comes out ${amount(saving)} cheaper${over} than the ${next.shortName}, and a gap that small is within the margin of these estimates.`
       : `The ${best.fullName} saves you ${amount(saving)}${over} compared with the ${next.shortName}${cars.length > 2 ? `, the next cheapest of your ${cars.length} cars` : ""}.`;
 
+  text += reasonText(best, ranked, amount);
+  return text + dealNotes(cars);
+}
+
+
+/** The rounded gap used everywhere a saving is shown (headline, verdict, table and chart), so they all agree. */
+export const roundGap = (x: number) => Math.round(x / 100) * 100;
+/** The same gap spread over the months, to the dollar. */
+export const roundGapMonth = (x: number, months: number) => Math.round(roundGap(x) / Math.max(1, months));
+
+/**
+ * Why a car that is cheaper to run still costs more overall, naming the biggest differences
+ * (" The Tesla Model Y is about $400 cheaper to run, but its higher price and interest cancel that out.").
+ * Empty when no car is cheaper to run than the winner.
+ */
+function reasonText(best: SummaryCar, ranked: SummaryCar[], amount: (x: number) => string): string {
+  let text = "";
   // Is another car cheaper to run but dearer overall? Explain why, using the biggest differences.
   const rival = ranked
     .slice(1)
@@ -109,7 +126,58 @@ export function summarySentence(cars: SummaryCar[], years: number, basis: "net" 
       text += ` The ${rival.shortName} is ${amount(runGap)} cheaper to run, but its ${joinWords(named)} cancel${plural ? "" : "s"} that out.`;
     }
   }
-  return text + dealNotes(cars);
+  return text;
+}
+
+export interface Verdict {
+  headline: string; // "The 2026 Toyota RAV4 AWD XLE costs $287 less a month."
+  detail: string; // "That's about $17,200 over 5 years compared with the Tesla Model Y. The Tesla … cancel that out."
+  gap: number; // the rounded gap over the whole period (roundGap)
+  tooClose: boolean;
+}
+
+/**
+ * The verdict card: the cheapest car and how much less it costs a month than the next cheapest, then the gap over
+ * the whole period and why. Only re-words results the calculation already produced.
+ */
+export function verdict(cars: SummaryCar[], years: number, basis: "net" | "running"): Verdict | null {
+  if (cars.length < 2) return null;
+  const months = years * 12;
+  const period = `${years} year${years > 1 ? "s" : ""}`;
+  const value = (c: SummaryCar) => (basis === "net" ? c.result.netCost : c.result.runningCost);
+  const ranked = [...cars].sort((a, b) => value(a) - value(b));
+  const [best, next] = ranked;
+  const exact = value(next) - value(best);
+  const gap = roundGap(exact);
+  const perMonth = money(roundGapMonth(exact, months));
+  const amount = (x: number) => `about ${money(roundGap(x))}`;
+  const among = cars.length > 2 ? `, the next cheapest of your ${cars.length} cars` : "";
+  const tooClose = exact < TOO_CLOSE * Math.max(1, value(best));
+  if (basis === "running") {
+    return {
+      headline: `The ${best.fullName} costs ${perMonth} less a month to run.`,
+      detail: `That's ${money(gap)} over ${period} compared with the ${next.shortName}${among}. A cash purchase price is left out, so this compares running costs only.`,
+      gap,
+      tooClose,
+    };
+  }
+  if (exact < 50) {
+    return { headline: `The ${best.fullName} and the ${next.shortName} cost about the same.`, detail: `Over ${period} they are within ${money(50)} of each other.${dealNotes(cars)}`, gap, tooClose: true };
+  }
+  if (tooClose) {
+    return {
+      headline: `Too close to call: the ${best.fullName} costs ${perMonth} less a month.`,
+      detail: `That's ${money(gap)} over ${period} compared with the ${next.shortName}${among}, which is within the margin of these estimates.${reasonText(best, ranked, amount)}${dealNotes(cars)}`,
+      gap,
+      tooClose,
+    };
+  }
+  return {
+    headline: `The ${best.fullName} costs ${perMonth} less a month.`,
+    detail: `That's ${money(gap)} over ${period} compared with the ${next.shortName}${among}.${reasonText(best, ranked, amount)}${dealNotes(cars)}`,
+    gap,
+    tooClose,
+  };
 }
 
 const pctText = (x: number) => `${Math.round(x * 100)}%`;

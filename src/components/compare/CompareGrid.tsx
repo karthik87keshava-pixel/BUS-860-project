@@ -17,6 +17,7 @@ import { electricUse, fuelUse, int, money, pct, perDistance } from "@/lib/format
 import { monthlyMoney } from "@/lib/monthly";
 import { displayName, shortNames, specInUnits, specLine } from "@/lib/names";
 import { MAX_COLUMNS } from "@/lib/state";
+import { roundGap, roundGapMonth } from "@/lib/summary";
 import { KM_PER_MI, useUnits, type Units } from "@/lib/units";
 import type { Photo, Vehicle } from "@/lib/vehicle-types";
 import { currentTrim } from "@/lib/trim";
@@ -64,8 +65,6 @@ export function CompareGrid({
   shared,
   lowest,
   onAdd,
-  details,
-  setDetails,
   monthly,
   setMonthly,
   controls,
@@ -77,12 +76,10 @@ export function CompareGrid({
   shared: SharedInputs;
   lowest: { index: number; basis: "net" | "running" } | null;
   onAdd: () => void;
-  details: boolean; // full breakdown shown below the key numbers
-  setDetails: (open: boolean) => void;
 }) {
   const { units } = useUnits();
-  // Sections start open (every line shows) once the full breakdown is shown; each can still be folded away
-  const [closed, setClosed] = useState<Record<string, boolean>>({});
+  // Breakdown groups start folded (title and total only); the ones opened stay open while the person is on the page
+  const [open, setOpen] = useState<Record<string, boolean>>({});
   const headRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   // The column headers (photos, names, prices) scroll away with the page like everything else; they used to stick to
@@ -126,6 +123,12 @@ export function CompareGrid({
   const addCell = cols.length === 2 ? "hidden sm:block" : "";
 
   const sections = buildSections(shared, units);
+  const realCostRow: Row = {
+    id: "real-cost",
+    label: "Real cost: what you pay, less resale",
+    cell: (c) => (c.pending ? <span className="font-normal text-muted">—</span> : money(c.result.netCost)),
+    text: (c) => String(c.result.netCost),
+  };
   const years = shared.years;
 
   const visible = (r: Row) => cols.some((c) => !r.applies || r.applies(c));
@@ -140,6 +143,7 @@ export function CompareGrid({
     // Firefox) jumped the page back by the height it lost, so the header and its Add button moved away from the
     // pointer and a click on it missed. With anchoring off here the header collapses in place, as it already did in Safari.
     <div className="print-full font-label [overflow-anchor:none]">
+      <CarBar cols={cols} lowest={lowest} headRef={headRef} />
       {/* Column headers */}
       <div className="relative z-30 border-b border-line bg-white">
         {/* Phones and tablets: buttons to move between columns (swiping works too) */}
@@ -220,22 +224,11 @@ export function CompareGrid({
             {/* Three or four cars on a phone are shown as stacked cards above instead (see PhoneCards) */}
             <SummaryRows cols={cols} gridClass={gridClass} gridStyle={gridStyle} units={units} years={years} lowest={lowest} monthly={monthly} addCell={addCell} winterMonths={shared.winterMonths} className={fit ? "" : "hidden sm:block"} />
             {controls && <div className="no-print sticky left-0 flex w-[calc(100vw-2rem)] flex-wrap items-center gap-x-8 gap-y-3 border-t border-line-strong py-5 sm:w-auto">{controls}</div>}
-            <div className="no-print sticky left-0 w-[calc(100vw-2rem)] border-t border-line-strong py-5 sm:w-auto">
-              <button
-                type="button"
-                aria-expanded={details}
-                aria-controls="full-breakdown"
-                onClick={() => setDetails(!details)}
-                className="btn-line label flex w-full items-center justify-center gap-3 px-5 py-3 sm:w-auto"
-              >
-                {details ? "Hide the full breakdown" : "See the full breakdown"}
-                <Chevron open={details} />
-              </button>
-            </div>
-            <div id="full-breakdown" className={details ? "" : "hidden print:block"}>
+            <div id="full-breakdown">
+            <h2 className="title sticky left-0 mt-6 w-[calc(100vw-2rem)] border-t border-line-strong pt-6 text-2xl sm:w-auto">Full breakdown</h2>
             <div className="no-print sticky left-0 flex w-[calc(100vw-2rem)] flex-wrap items-center justify-between gap-3 border-t border-line py-4 sm:w-auto">
               <p className="text-xs text-muted">
-                Tap a boxed number, like <span className="mx-1 inline-block rounded-sm border border-line-strong bg-white px-1.5 align-middle">$ 0</span>, to change it. Plain
+                Tap a group to open it. Tap a boxed number, like <span className="mx-1 inline-block rounded-sm border border-line-strong bg-white px-1.5 align-middle">$ 0</span>, to change it. Plain
                 numbers are worked out for you.
                 {cols.length > 1 && (
                   <>
@@ -247,32 +240,131 @@ export function CompareGrid({
             </div>
             {sections.map((s) => {
               const rows = s.rows.filter(visible);
-              const isOpen = !closed[s.id];
+              const isOpen = !!open[s.id];
               return (
-                <section key={s.id} aria-labelledby={`sec-${s.id}`} className="mt-2 border-t border-line-strong">
-                  <h3 className="sticky left-0 w-[calc(100vw-2rem)] sm:w-auto">
-                    <button
-                      id={`sec-${s.id}`}
-                      type="button"
-                      aria-expanded={isOpen}
-                      onClick={() => setClosed((o) => ({ ...o, [s.id]: isOpen }))}
-                      className="flex w-full items-center justify-between py-6 text-left title text-lg hover:text-accent sm:text-xl"
-                    >
-                      <span>
-                        {s.title}
-                        {!isOpen && rows.length > 0 && <span className="eyebrow ml-4 align-middle text-muted">{rows.length} lines · show</span>}
-                      </span>
-                      <Chevron open={isOpen} />
-                    </button>
-                  </h3>
+                <section key={s.id} aria-labelledby={`sec-${s.id}`} className="border-t border-line-strong">
+                  <SectionHead s={s} isOpen={isOpen} toggle={() => setOpen((o) => ({ ...o, [s.id]: !isOpen }))} lines={rows.length} cols={cols} gridClass={gridClass} gridStyle={gridStyle} addCell={addCell} />
                   {isOpen && rows.map((r) => <GridRow key={r.id} r={r} cols={cols} gridClass={gridClass} gridStyle={gridStyle} addCell={addCell} differs={differs(r)} />)}
-                  <GridRow r={s.subtotal} cols={cols} gridClass={gridClass} gridStyle={gridStyle} addCell={addCell} subtotal />
                 </section>
               );
             })}
+            {/* The fifth group: the real cost, always shown */}
+            <GridRow r={realCostRow} cols={cols} gridClass={gridClass} gridStyle={gridStyle} addCell={addCell} subtotal />
             </div>
           </div>
         )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Phones and small tablets (under 768 px): once the car photos have scrolled off the top, a slim bar keeps each car's
+ * small photo, name and cost per month on screen. Tapping a car scrolls back up to its column.
+ */
+function CarBar({ cols, lowest, headRef }: { cols: Col[]; lowest: { index: number; basis: "net" | "running" } | null; headRef: React.RefObject<HTMLDivElement | null> }) {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    const el = headRef.current;
+    if (!el) return;
+    const check = () => {
+      const r = el.getBoundingClientRect();
+      const end = el.closest(".print-full")?.getBoundingClientRect().bottom ?? Infinity;
+      setShow(r.bottom < 0 && end > 160);
+    };
+    check();
+    window.addEventListener("scroll", check, { passive: true });
+    window.addEventListener("resize", check);
+    return () => {
+      window.removeEventListener("scroll", check);
+      window.removeEventListener("resize", check);
+    };
+  }, [headRef]);
+  if (cols.length === 0) return null;
+  const names = shortNames(cols.map((c) => ({ v: c.v, payment: c.inputs.payment })));
+  const perMonth = (c: Col) => (lowest?.basis === "running" ? c.result.runningCost / c.result.months : c.result.perMonth);
+  return (
+    <div
+      aria-hidden={!show}
+      className={`no-print fixed inset-x-0 top-0 z-50 border-b border-line bg-white/95 px-3 py-2 shadow-[0_8px_24px_rgba(34,31,28,0.08)] backdrop-blur transition-transform duration-200 md:hidden ${show ? "translate-y-0" : "-translate-y-full"}`}
+    >
+      <div className={`grid gap-2 ${cols.length === 1 ? "grid-cols-1" : "grid-cols-2"}`}>
+        {cols.map((c, i) => {
+          const win = lowest?.index === i && cols.length > 1;
+          return (
+            <button
+              key={c.key}
+              type="button"
+              tabIndex={show ? 0 : -1}
+              onClick={() => document.getElementById(`car-${c.key}`)?.scrollIntoView({ behavior: "smooth", block: "start", inline: "center" })}
+              className={`flex min-h-11 items-center gap-2 rounded-sm border px-2 py-1.5 text-left ${win ? "border-accent bg-accent-soft" : "border-line"}`}
+            >
+              <span className="h-9 w-12 shrink-0 overflow-hidden bg-soft">
+                {c.v.photo ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={c.v.photo.url} alt="" className="h-full w-full object-cover" loading="lazy" />
+                ) : (
+                  <BodyOutline body={c.v.body} className="h-full w-full p-1" />
+                )}
+              </span>
+              <span className="min-w-0 text-[13px] leading-tight">
+                <span className="block font-semibold">{names[i]}</span>
+                <span className="block">{c.pending ? "—" : `${money(perMonth(c))} a month`}</span>
+                {win && <span className="block text-[11px] font-semibold uppercase tracking-wider text-accent">Lowest cost</span>}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+const signedMoney = (x: number) => (x < 0 ? `−${money(-x)}` : `+${money(x)}`);
+
+/** A folded breakdown group: its title (tap to open) and its total for each car on one line. */
+function SectionHead({
+  s,
+  isOpen,
+  toggle,
+  lines,
+  cols,
+  gridClass,
+  gridStyle,
+  addCell,
+}: {
+  s: Section;
+  isOpen: boolean;
+  toggle: () => void;
+  lines: number;
+  cols: Col[];
+  gridClass: string;
+  gridStyle: React.CSSProperties;
+  addCell: string;
+}) {
+  const button = (
+    <button id={`sec-${s.id}`} type="button" aria-expanded={isOpen} onClick={toggle} className="group flex w-full items-start gap-3 py-4 text-left hover:text-accent">
+      <span className="mt-1.5"><Chevron open={isOpen} /></span>
+      <span>
+        <span className="title block text-lg sm:text-xl">{s.title}</span>
+        <span className="block text-xs text-muted">
+          {s.subtotal.label}
+          {!isOpen && lines > 0 && ` · ${lines} lines, tap to open`}
+        </span>
+      </span>
+    </button>
+  );
+  return (
+    <div>
+      <div className="sticky left-0 w-[calc(100vw-2rem)] sm:w-auto lg:hidden">{button}</div>
+      <div className={gridClass} style={gridStyle}>
+        <div className="hidden pr-4 lg:block">{button}</div>
+        {cols.map((c) => (
+          <div key={c.key} className="min-w-0 snap-start px-2 pb-4 text-base sm:px-3 lg:py-5">
+            {c.pending ? <span className="text-muted">—</span> : s.subtotal.cell(c)}
+          </div>
+        ))}
+        {cols.length < MAX_COLUMNS && <div className={addCell} />}
       </div>
     </div>
   );
@@ -330,7 +422,7 @@ function ColumnHeader({ c, isLowest, basis, compact }: { c: Col; isLowest: boole
   const { units } = useUnits();
   const name = displayName(v);
   return (
-    <div className={`relative min-w-0 snap-start px-2 sm:px-3 ${compact ? "py-2" : "pb-6 pt-6"}`}>
+    <div id={`car-${c.key}`} className={`relative min-w-0 snap-start scroll-mt-28 px-2 sm:px-3 ${compact ? "py-2" : "pb-6 pt-6"}`}>
       <button
         type="button"
         onClick={c.remove}
@@ -507,7 +599,7 @@ function summaryRows({ cols, units, years, lowest, monthly, winterMonths }: Summ
                 {cols.map((o, j) =>
                   o === c || o.pending ? null : (
                     <li key={o.key}>
-                      {money(per(c, metric(o) - metric(c)))} less {monthly ? "a month " : ""}{running ? "to run " : ""}than {names[j]}
+                      {money(monthly ? roundGapMonth(metric(o) - metric(c), c.result.months) : roundGap(metric(o) - metric(c)))} less {monthly ? "a month " : ""}{running ? "to run " : ""}than {names[j]}
                     </li>
                   ),
                 )}
@@ -1078,7 +1170,18 @@ function buildSections(shared: SharedInputs, units: Units): Section[] {
       text: (c) => String(c.result.paymentsInPeriod),
     },
     running: { id: "sub-running", label: "Running costs total", cell: (c) => money(c.result.runningCost), text: (c) => String(c.result.runningCost) },
-    end: { id: "sub-end", label: "Your real cost (what you pay, less resale)", cell: (c) => money(c.result.netCost), text: (c) => String(c.result.netCost) },
+    end: {
+      id: "sub-end",
+      label: "Sale price, less any loan still owed",
+      tip: "What you get back at the end: the car's estimated sale price, less what is still owed on the loan. A leased car is handed back.",
+      cell: (c) =>
+        c.inputs.payment === "lease" ? (
+          <span className="font-normal text-muted">$0 (handed back)</span>
+        ) : (
+          signedMoney(c.result.resaleValue - c.result.loanBalanceAtEnd)
+        ),
+      text: (c) => String(c.result.resaleValue - c.result.loanBalanceAtEnd),
+    },
   };
   return list.map((sec) => ({ ...sec, rows: sec.rows.filter((r) => r.id !== "runningTotal" && r.id !== "net"), subtotal: subtotals[sec.id] }));
 }

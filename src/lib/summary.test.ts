@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ColumnResult } from "./calc";
-import { breakEvenLines, summarySentence } from "./summary";
+import { breakEvenLines, roundGap, summarySentence, verdict } from "./summary";
 
 // Only the fields the sentence reads
 const r = (o: Partial<ColumnResult>): ColumnResult =>
@@ -90,5 +90,30 @@ describe("break-even lines", () => {
     expect(never[1]).toBe(
       "Resale can't change this: we assume the Toyota RAV4 sells for 42% of its price after 8 years, and even selling for its full price wouldn't be enough. Each 5 points of resale is worth $2,438.",
     );
+  });
+});
+
+describe("verdict card", () => {
+  const rav4 = { fullName: "2026 Toyota RAV4 AWD XLE", shortName: "Toyota RAV4", result: r({ netCost: 58986, runningCost: 27356, ownershipCost: 54854, interestPaid: 8711, resaleValue: 23224 }) };
+  const tesla = { fullName: "2026 Tesla Model Y Long Range AWD", shortName: "Tesla Model Y", result: r({ netCost: 76197, runningCost: 26925, ownershipCost: 70343, interestPaid: 11107, resaleValue: 21071 }) };
+  it("leads with the monthly saving, then the rounded total and the reason", () => {
+    const v = verdict([tesla, rav4], 5, "net")!;
+    expect(v.headline).toBe("The 2026 Toyota RAV4 AWD XLE costs $287 less a month.");
+    expect(v.detail).toBe(
+      "That's $17,200 over 5 years compared with the Tesla Model Y. The Tesla Model Y is about $400 cheaper to run, but its higher price and interest cancel that out.",
+    );
+    expect(v.gap).toBe(17200);
+    expect(v.tooClose).toBe(false);
+  });
+  it("rounds the gap once: the monthly figure is the rounded total spread over the months", () => {
+    expect(roundGap(17211)).toBe(17200);
+    expect(verdict([tesla, rav4], 5, "net")!.headline).toContain(`$${Math.round(17200 / 60)}`);
+  });
+  it("says too close to call within 3%", () => {
+    const near = { ...tesla, result: r({ netCost: 60000, runningCost: 27000 }) };
+    expect(verdict([near, rav4], 5, "net")!.headline).toMatch(/^Too close to call: the 2026 Toyota RAV4 AWD XLE costs \$\d+ less a month\.$/);
+  });
+  it("needs at least two cars", () => {
+    expect(verdict([rav4], 5, "net")).toBeNull();
   });
 });

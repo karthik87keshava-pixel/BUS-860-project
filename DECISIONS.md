@@ -220,3 +220,17 @@ The five points from the professor's review that were still open after rounds 1 
 ## 2026-12-10: Review fixes merged to the live site
 The four review-fix rounds above (user review rounds 1–3 and the professor's feedback) were merged into the live branch on the project owner's instruction. The version before them is kept as branch `backup-before-review-fixes` (commit 5b25e04), so the site can go back to it.
 - **2026-12-10: Car photos stay when scrolling (owner's request).** The column headers (photo, name, price) no longer stick to the top and shrink to names only; they scroll with the page like the rest of it.
+
+## 2026-12-10: Compare page redesign (owner's request: "yes, make these changes")
+Built from points 1–4, 11 and 12 of the team's improvement list. **No change to any formula, source or default.** The version before this is kept as branch `backup-before-redesign` (commit bb345b1).
+- **Verdict card at the top.** One headline ("The X costs $287 less a month"), one line with the total over the ownership period and the reason, and a switch: per month / per km / total. Each car has a tile with its photo and value; tapping it jumps to that car's column.
+- **"How sure is this?"** High, Medium or Low, with the reason. **Our rule (judgment, not a source):** Low when the cars are within 3% (too close to call). High when no realistic change flips the result: no distance where the order changes, and resale would have to move more than 20 points. Medium when only one of those holds.
+- **One rounded gap everywhere.** The difference between cars is rounded to the nearest $100 in the verdict, the grid and the chart; the monthly figure is that rounded total divided by the months, so the numbers always agree with each other.
+- **"Try changing" sliders** (only change this view; "Reset to defaults" puts them back, distance stays): yearly distance, fuel price (±$0.40/L), each car's resale value (20–90% of the price, limited to what the car can reach), each car's insurance (50–200% of our estimate) and the loan rate (0–12%, only when a loan is used). Each slider says where the answer would flip, or that it doesn't flip in that range. The two-car-household note is under them.
+- **Breakdown folded into 5 groups** (getting the car, running costs, financing, end of period, real cost), each showing its subtotal per car; tap to open. "End of period" now reads "Sale price, less any loan still owed". The "See the full breakdown" button is gone; "Real cost" is always shown.
+- **Phones: a slim car bar** stays at the top once the car headers scroll away (photo, short name, $/month, "Lowest cost"); tapping a car jumps to its column.
+- **Questions to ask the dealer** (up to 6), made from the comparison: all-in price, luxury tax, beating the loan rate, a loan longer than the ownership period, lease residual and extra-km charge, the EV rebate, insurance on high-theft models. The wording is in `src/lib/dealer.ts` (`DEALER_RULES`) for the team to edit.
+- **"Download summary (PDF)"** uses the browser's print / Save as PDF; the sliders and buttons are left out of the printout. Not done: the QR code and a fixed one-page layout.
+- The money charts now sit under the verdict instead of behind a button.
+- Tests: 90 pass. `npm run lint` and `npm run build` pass.
+- **Not done from the list:** points 5–10 and 13–15.
