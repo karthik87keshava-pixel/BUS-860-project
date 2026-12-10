@@ -147,7 +147,9 @@ export function serviceVisits(c: ColumnInputs, kmYear: number): number {
  * still needs its yearly oil change). Free maintenance from the maker takes off the visits it covers.
  */
 export function maintenanceCost(c: ColumnInputs, kmYear: number, ageThisYear: number): number {
-  const scheduled = serviceVisits(c, kmYear) * c.serviceVisitCost;
+  // The first visit of the year is the full service; more visits (a 6-month schedule, or high km) are shorter ones
+  const visits = serviceVisits(c, kmYear);
+  const scheduled = Math.min(visits, 1) * c.serviceVisitCost + Math.max(0, visits - 1) * c.serviceShortVisitCost;
   const base = Math.max(kmYear * c.maintenancePerKm, scheduled);
   const covered = c.freeMaintYears > 0 ? 1 - shareAfter(c.freeMaintYears, c.freeMaintKm, kmYear, ageThisYear) : 0;
   return base - covered * Math.min(scheduled, base);

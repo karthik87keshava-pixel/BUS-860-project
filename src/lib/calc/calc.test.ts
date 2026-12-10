@@ -114,6 +114,7 @@ const baseColumn: ColumnInputs = {
   serviceMonths: 12,
   serviceKm: 16000,
   serviceVisitCost: 0,
+  serviceShortVisitCost: 0,
   freeMaintYears: 0,
   freeMaintKm: 0,
   tireSwapPerYear: 0,
@@ -423,11 +424,14 @@ describe("User review fixes (December 2026)", () => {
     expect(r.every((x, i) => i === 0 || x > r[i - 1])).toBe(true);
   });
   it("a low-km driver still pays for the visits the schedule asks for", () => {
-    const c = { ...baseColumn, payment: "cash" as const, serviceMonths: 6, serviceKm: 8000, serviceVisitCost: 150 };
-    // 5,000 km × $0.05 = $250, but the schedule asks for 2 visits a year × $150 = $300
+    const c = { ...baseColumn, payment: "cash" as const, serviceMonths: 6, serviceKm: 8000, serviceVisitCost: 200, serviceShortVisitCost: 100 };
+    // 5,000 km × $0.05 = $250, but the schedule asks for 2 visits a year: the yearly one $200 + a shorter one $100 = $300
     const low = calculateColumn(gasCar, { ...shared, kmPerYear: 5000 }, c);
     expect(low.years.map((y) => y.maintenance)).toEqual([300, 300, 300, 300, 300]);
-    // 20,000 km × $0.05 = $1,000 is more than 2.5 visits × $150 = $375: the per-km cost stands
+    // a schedule every 2 years: half a yearly visit a year
+    const ev = calculateColumn(gasCar, { ...shared, kmPerYear: 5000 }, { ...c, serviceMonths: 24, serviceKm: 30000, maintenancePerKm: 0.01 });
+    expect(ev.years[0].maintenance).toBe(100);
+    // 20,000 km × $0.05 = $1,000 is more than 2.5 visits ($200 + 1.5 × $100 = $350): the per-km cost stands
     const usual = calculateColumn(gasCar, shared, c);
     expect(usual.years[0].maintenance).toBe(1000);
   });
@@ -444,7 +448,7 @@ describe("User review fixes (December 2026)", () => {
     expect(long.years.map((y) => y.repairs)).toEqual([0, 0, 0, 0, 0]);
   });
   it("free scheduled maintenance takes off the visits it covers, only while it lasts", () => {
-    const c = { ...baseColumn, payment: "cash" as const, serviceVisitCost: 150, freeMaintYears: 3, freeMaintKm: 60000 };
+    const c = { ...baseColumn, payment: "cash" as const, serviceVisitCost: 150, serviceShortVisitCost: 150, freeMaintYears: 3, freeMaintKm: 60000 };
     // 20,000 km: 1.25 visits × $150 = $187.50 a year is covered for 3 years
     const r = calculateColumn(gasCar, shared, c).years.map((y) => y.maintenance);
     expect(r).toEqual([812.5, 812.5, 812.5, 1000, 1000]);

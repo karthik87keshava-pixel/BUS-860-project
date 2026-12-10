@@ -837,7 +837,9 @@ function buildSections(shared: SharedInputs, units: Units): Section[] {
     residualPct: "Residual value", kmAllowancePerYear: "Km allowance per year", excessKmRate: "Charge per extra km",
     acquisitionFee: "Acquisition fee", dispositionFee: "Disposition fee", insurancePerYear: "Insurance per year",
     maintenancePerKm: "Maintenance per km", winterTireSet: "Winter tires on rims", tireSet: "Replacement tires",
-    repairsPerYear: "Repairs reserve per year", homeChargerCost: "Home charger", phevElectricShare: "Share driven on electricity",
+    repairsPerYear: "Repairs reserve per year", warrantyYears: "Basic warranty in years", serviceMonths: "Months between service visits",
+    serviceVisitCost: "Yearly service visit", serviceShortVisitCost: "Extra service visit", freeMaintYears: "Free maintenance in years",
+    tireSwapPerYear: "Tire swaps per year", homeChargerCost: "Home charger", phevElectricShare: "Share driven on electricity",
     retentionYear1: "Value kept after year 1", retentionYearly: "Value kept each later year",
   };
   const edit = (k: keyof ColumnInputs, opts: Partial<Parameters<typeof NumberField>[0]> = {}) =>
@@ -1049,10 +1051,50 @@ function buildSections(shared: SharedInputs, units: Units): Section[] {
         },
         { id: "ins", label: "Insurance", cell: (c) => money(sum(c, "insurance")), text: (c) => money(sum(c, "insurance")) },
         { id: "mntRate", label: units === "km" ? "Maintenance per km" : "Maintenance per km (CAD)", tip: "Oil, brakes, filters and scheduled service. Electric cars need less.", cell: edit("maintenancePerKm", { prefix: "$", decimals: 3, min: 0 }), text: txt("maintenancePerKm") },
+        {
+          id: "svcSched",
+          label: "Carmaker's service schedule (months between visits)",
+          tip: "From the carmaker's Canadian site: a visit every so many months or km, whichever comes first. Your maintenance is never less than these visits cost, even if you drive little. Brands we couldn't find use 12 months.",
+          cell: (c) => (
+            <div>
+              {edit("serviceMonths", { min: 1, max: 36, step: 1 })(c)}
+              <p className="mt-1 text-xs text-muted">{c.inputs.serviceKm > 0 ? `or every ${c.inputs.serviceKm.toLocaleString("en-CA")} km` : "or when the car's oil-life monitor says"}</p>
+            </div>
+          ),
+          text: (c) => `Every ${c.inputs.serviceMonths} months${c.inputs.serviceKm > 0 ? ` or ${c.inputs.serviceKm.toLocaleString("en-CA")} km` : ""}`,
+        },
+        { id: "svcVisit", label: "Yearly service visit", tip: "Oil change, tire rotation and cabin filter. From Nissan Canada's published prices; luxury brands cost 1.3 times as much. Electric cars need no oil change.", cell: edit("serviceVisitCost", { prefix: "$", min: 0, max: 5000, step: 10 }), text: txt("serviceVisitCost") },
+        { id: "svcShort", label: "Each extra visit in a year", tip: "Oil change and tire rotation, for 6-month schedules or high km.", cell: edit("serviceShortVisitCost", { prefix: "$", min: 0, max: 5000, step: 10 }), text: txt("serviceShortVisitCost") },
+        {
+          id: "freeMaint",
+          label: "Free scheduled maintenance from the carmaker (years)",
+          tip: "Some carmakers include scheduled maintenance with a new car (for example Genesis, Cadillac, BMW and MINI). Those visits cost you nothing while it lasts.",
+          applies: (c) => c.inputs.freeMaintYears > 0 || "freeMaintYears" in c.overrides,
+          cell: (c) => (
+            <div>
+              {edit("freeMaintYears", { min: 0, max: 10, step: 1 })(c)}
+              {Number.isFinite(c.inputs.freeMaintKm) && c.inputs.freeMaintKm > 0 && <p className="mt-1 text-xs text-muted">or {c.inputs.freeMaintKm.toLocaleString("en-CA")} km</p>}
+            </div>
+          ),
+          text: txt("freeMaintYears"),
+        },
         { id: "mnt", label: "Maintenance", cell: (c) => money(sum(c, "maintenance")), text: (c) => money(sum(c, "maintenance")) },
         { id: "winterSet", label: "Winter tires on rims (bought at start)", applies: () => shared.winterMonths > 0, cell: moneyEdit("winterTireSet"), text: txt("winterTireSet") },
         { id: "tireSet", label: "Replacement set of tires", cell: moneyEdit("tireSet"), text: txt("tireSet") },
-        { id: "tires", label: "Tires", tip: "Winter set at the start, then each set is replaced when it reaches its tire life.", cell: (c) => money(sum(c, "tires")), text: (c) => money(sum(c, "tires")) },
+        { id: "tireSwap", label: "Seasonal tire swaps per year", tip: "Two swaps a year at a shop (fall and spring), tires already on rims: about $95 each at Alberta shops. Storage isn't included.", applies: () => shared.winterMonths > 0, cell: edit("tireSwapPerYear", { prefix: "$", min: 0, max: 5000, step: 10 }), text: txt("tireSwapPerYear") },
+        { id: "tires", label: "Tires", tip: "Winter set at the start, two seasonal swaps a year, then each set is replaced when it reaches its tire life.", cell: (c) => money(sum(c, "tires")), text: (c) => money(sum(c, "tires")) },
+        {
+          id: "warranty",
+          label: "Basic warranty (years)",
+          tip: "From the carmaker's Canadian site. It ends at the years or the km, whichever comes first; repairs are only counted after that.",
+          cell: (c) => (
+            <div>
+              {edit("warrantyYears", { min: 0, max: 15, step: 1 })(c)}
+              <p className="mt-1 text-xs text-muted">{Number.isFinite(c.inputs.warrantyKm) ? `or ${c.inputs.warrantyKm.toLocaleString("en-CA")} km` : "no km limit"}</p>
+            </div>
+          ),
+          text: (c) => `${c.inputs.warrantyYears} years${Number.isFinite(c.inputs.warrantyKm) ? ` or ${c.inputs.warrantyKm.toLocaleString("en-CA")} km` : ""}`,
+        },
         { id: "repairsRate", label: "Repairs reserve per year after warranty", tip: "Money set aside for things that break, for a car up to 5 years old. It grows 6% for each year of age after that (older cars need more repairs), up to 2.5 times.", cell: moneyEdit("repairsPerYear"), text: txt("repairsPerYear") },
         { id: "repairs", label: "Repairs", cell: (c) => money(sum(c, "repairs")), text: (c) => money(sum(c, "repairs")) },
         { id: "reg", label: "Registration (and Alberta EV tax)", cell: (c) => money(sum(c, "registration")), text: (c) => money(sum(c, "registration")) },

@@ -141,7 +141,7 @@ export function resolveColumn(v: VehicleFacts, s: SharedInputs, payment: Payment
 
   const factors = CLASS_FACTORS[v.classBucket];
   const luxury = LUXURY_MAKES.has(v.make) ? 1.3 : 1;
-  const svc = serviceFor(v.make, v.fuelType);
+  const svc = serviceFor(v.make);
   const maintenancePerKm = overrides.maintenancePerKm ?? round3(MAINTENANCE_PER_KM[v.fuelType] * factors.maintenance * luxury);
 
   return {
@@ -177,7 +177,12 @@ export function resolveColumn(v: VehicleFacts, s: SharedInputs, payment: Payment
     warrantyKm: overrides.warrantyKm ?? svc.warrantyKm,
     serviceMonths: overrides.serviceMonths ?? svc.serviceMonths,
     serviceKm: overrides.serviceKm ?? svc.serviceKm,
-    serviceVisitCost: overrides.serviceVisitCost ?? Math.round(SOURCES.serviceVisit.value * luxury),
+    serviceVisitCost:
+      overrides.serviceVisitCost ??
+      Math.round((v.fuelType === "ev" ? SOURCES.serviceVisit.value.full - SOURCES.serviceVisit.value.oilOnly : SOURCES.serviceVisit.value.full) * luxury),
+    serviceShortVisitCost:
+      overrides.serviceShortVisitCost ??
+      Math.round((v.fuelType === "ev" ? SOURCES.serviceVisit.value.short - SOURCES.serviceVisit.value.oilOnly : SOURCES.serviceVisit.value.short) * luxury),
     // Free maintenance comes with a new car only; a used car's plan is usually used up or ends with the first owner
     freeMaintYears: overrides.freeMaintYears ?? (condition === "new" && !owned ? svc.freeMaintYears : 0),
     freeMaintKm: overrides.freeMaintKm ?? (condition === "new" && !owned ? svc.freeMaintKm : 0),

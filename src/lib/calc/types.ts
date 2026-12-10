@@ -123,7 +123,8 @@ export interface ColumnInputs {
   warrantyKm: number; // the warranty ends at whichever comes first
   serviceMonths: number; // the maker's schedule: a visit every serviceMonths or serviceKm, whichever comes first
   serviceKm: number;
-  serviceVisitCost: number; // $ for one scheduled visit
+  serviceVisitCost: number; // $ for the yearly scheduled visit (oil, tire rotation, cabin filter)
+  serviceShortVisitCost: number; // $ for each extra visit in a year (oil and tire rotation)
   freeMaintYears: number; // scheduled maintenance the maker includes with a new car (0 if none)
   freeMaintKm: number;
   tireSwapPerYear: number; // seasonal tire swaps (fall and spring), paid when there is a winter

@@ -76,7 +76,8 @@ const exCol: ColumnInputs = {
   warrantyKm: 60000,
   serviceMonths: 12,
   serviceKm: 16000,
-  serviceVisitCost: 120,
+  serviceVisitCost: 319,
+  serviceShortVisitCost: 199,
   freeMaintYears: 0,
   freeMaintKm: 0,
   tireSwapPerYear: 0,
@@ -230,9 +231,15 @@ export default function HowWeCalculate() {
         Fuel or electricity + insurance + maintenance + tires + repairs + registration (+ Alberta EV tax for electric cars) + parking + a home charger
         (one-time, electric and plug-in hybrid with home charging).
         <br />
-        Tires: winter tires on rims at the start; each set wears only in its own season and is replaced every {SOURCES.tireLifeKm.value.toLocaleString("en-CA")} km.
+        Maintenance: km × the per-km rate, but never less than the visits the carmaker&rsquo;s schedule asks for (a visit every so many months or km,
+        whichever comes first). The first visit of a year costs ${SOURCES.serviceVisit.value.full}, each extra one ${SOURCES.serviceVisit.value.short}{" "}
+        (Nissan Canada&rsquo;s published prices; luxury brands × 1.3; electric cars less the oil change). Free scheduled maintenance from the carmaker
+        takes those visits off while it lasts.
         <br />
-        Repairs: a yearly reserve once the car is older than its {SOURCES.warrantyYears.value}-year basic warranty. The reserve is for a car up to{" "}
+        Tires: winter tires on rims at the start, plus two seasonal swaps a year (${SOURCES.tireSwap.value} each); each set wears only in its own season
+        and is replaced every {SOURCES.tireLifeKm.value.toLocaleString("en-CA")} km.
+        <br />
+        Repairs: a yearly reserve once the car is past its basic warranty (the carmaker&rsquo;s years or km, whichever comes first). The reserve is for a car up to{" "}
         {SOURCES.repairsGrowth.value.fromAge} years old; after that it grows {pct(SOURCES.repairsGrowth.value.perYear)} for each year of age, up to{" "}
         {SOURCES.repairsGrowth.value.cap} times, because older cars need more repairs.
       </Formula>
@@ -413,12 +420,13 @@ function showValue(d: Sourced<unknown>) {
     if (d.label.startsWith("Value kept")) return "78% after 1 yr, then 89%/yr";
     if (d.label.startsWith("Lower resale")) return "−25% per extra 20,000 km a year, at most −40%";
     if (d.label.startsWith("Repairs rise")) return "+6% per year of age after 5, at most 2.5×";
+    if (d.label.startsWith("Scheduled service visits")) return "$319 yearly visit, $199 each extra visit";
     if (d.label.startsWith("Alberta average written premium by coverage")) return "$1,035 liability, $411 collision, $359 comprehensive, $141 injury, $56 other";
     return "";
   }
   if (/\$\/L|\$\/kWh|\$\/km/.test(d.label)) return `$${v.toFixed(2)}`; // prices per litre, kWh or km are dollars, not percentages
   if (v > 0 && v < 1) return pct(v, v < 0.1 ? 1 : 0);
-  if (/fee|tax|PDI|charger|registration|premium|levy|threshold/i.test(d.label)) return money(v);
+  if (/fee|tax|PDI|charger|registration|premium|levy|threshold|swap/i.test(d.label)) return money(v);
   return v.toLocaleString("en-CA");
 }
 
