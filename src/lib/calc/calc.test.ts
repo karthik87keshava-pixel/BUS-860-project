@@ -110,6 +110,13 @@ const baseColumn: ColumnInputs = {
   tireLifeKm: 50000,
   repairsPerYear: 600,
   warrantyYears: 3,
+  warrantyKm: 60000,
+  serviceMonths: 12,
+  serviceKm: 16000,
+  serviceVisitCost: 0,
+  freeMaintYears: 0,
+  freeMaintKm: 0,
+  tireSwapPerYear: 0,
   homeChargerCost: 2000,
   phevElectricShare: 0,
   retentionYear1: 0.8,
@@ -414,6 +421,44 @@ describe("User review fixes (December 2026)", () => {
     const r = aged.years.map((y) => y.repairs);
     expect(r[0]).toBeCloseTo(baseColumn.repairsPerYear * Math.pow(1.06, 9), 4);
     expect(r.every((x, i) => i === 0 || x > r[i - 1])).toBe(true);
+  });
+  it("a low-km driver still pays for the visits the schedule asks for", () => {
+    const c = { ...baseColumn, payment: "cash" as const, serviceMonths: 6, serviceKm: 8000, serviceVisitCost: 150 };
+    // 5,000 km × $0.05 = $250, but the schedule asks for 2 visits a year × $150 = $300
+    const low = calculateColumn(gasCar, { ...shared, kmPerYear: 5000 }, c);
+    expect(low.years.map((y) => y.maintenance)).toEqual([300, 300, 300, 300, 300]);
+    // 20,000 km × $0.05 = $1,000 is more than 2.5 visits × $150 = $375: the per-km cost stands
+    const usual = calculateColumn(gasCar, shared, c);
+    expect(usual.years[0].maintenance).toBe(1000);
+  });
+  it("the warranty also ends at its km limit", () => {
+    const c = { ...baseColumn, payment: "cash" as const };
+    // 30,000 km a year passes 60,000 km after 2 years
+    const far = calculateColumn(gasCar, { ...shared, kmPerYear: 30000 }, c);
+    expect(far.years.map((y) => y.repairs)).toEqual([0, 0, 600, 600, 600]);
+    // 25,000 km a year passes it 40% into year 3
+    const mid = calculateColumn(gasCar, { ...shared, kmPerYear: 25000 }, c);
+    expect(mid.years[2].repairs).toBeCloseTo(360, 6);
+    // a longer warranty (5 years / 100,000 km) at 20,000 km a year: no repairs in 5 years
+    const long = calculateColumn(gasCar, shared, { ...c, warrantyYears: 5, warrantyKm: 100000 });
+    expect(long.years.map((y) => y.repairs)).toEqual([0, 0, 0, 0, 0]);
+  });
+  it("free scheduled maintenance takes off the visits it covers, only while it lasts", () => {
+    const c = { ...baseColumn, payment: "cash" as const, serviceVisitCost: 150, freeMaintYears: 3, freeMaintKm: 60000 };
+    // 20,000 km: 1.25 visits × $150 = $187.50 a year is covered for 3 years
+    const r = calculateColumn(gasCar, shared, c).years.map((y) => y.maintenance);
+    expect(r).toEqual([812.5, 812.5, 812.5, 1000, 1000]);
+    // a used car bought at 4 years old gets none of it
+    const used = calculateColumn(gasCar, shared, { ...c, ageAtStart: 4 }).years.map((y) => y.maintenance);
+    expect(used).toEqual([1000, 1000, 1000, 1000, 1000]);
+  });
+  it("seasonal tire swaps are paid every year when there is a winter", () => {
+    const c = { ...baseColumn, payment: "cash" as const, tireSwapPerYear: 200 };
+    const withWinter = calculateColumn(gasCar, { ...shared, winterMonths: 5 }, c);
+    const without = calculateColumn(gasCar, { ...shared, winterMonths: 5 }, baseColumn);
+    expect(withWinter.years.map((y, i) => y.tires - without.years[i].tires)).toEqual([200, 200, 200, 200, 200]);
+    const noWinter = calculateColumn(gasCar, { ...shared, winterMonths: 0 }, c);
+    expect(noWinter.years.map((y) => y.tires)).toEqual(calculateColumn(gasCar, { ...shared, winterMonths: 0 }, baseColumn).years.map((y) => y.tires));
   });
   it("a car can be kept for 15 years", () => {
     const long = calculateColumn(gasCar, { ...shared, years: 15 }, { ...baseColumn, payment: "loan" });

@@ -128,6 +128,31 @@ export function repairsAgeFactor(age: number): number {
   return age <= fromAge ? 1 : Math.min(cap, Math.pow(1 + perYear, age - fromAge));
 }
 
+/**
+ * Share of this year (0..1) after something that lasts until the car is `endAge` years old: the warranty, or the
+ * maker's free maintenance. A limit in km becomes an age at this owner's yearly km.
+ */
+export function shareAfter(years: number, km: number, kmYear: number, ageThisYear: number): number {
+  const endAge = kmYear > 0 ? Math.min(years, km / kmYear) : years;
+  return Math.min(1, Math.max(0, ageThisYear - endAge));
+}
+
+/** Scheduled visits in a year: the maker's time limit or its km limit, whichever comes first. */
+export function serviceVisits(c: ColumnInputs, kmYear: number): number {
+  return Math.max(c.serviceMonths > 0 ? 12 / c.serviceMonths : 0, c.serviceKm > 0 ? kmYear / c.serviceKm : 0);
+}
+
+/**
+ * Maintenance in a year: the per-km cost, but never less than the visits the schedule asks for (a car driven little
+ * still needs its yearly oil change). Free maintenance from the maker takes off the visits it covers.
+ */
+export function maintenanceCost(c: ColumnInputs, kmYear: number, ageThisYear: number): number {
+  const scheduled = serviceVisits(c, kmYear) * c.serviceVisitCost;
+  const base = Math.max(kmYear * c.maintenancePerKm, scheduled);
+  const covered = c.freeMaintYears > 0 ? 1 - shareAfter(c.freeMaintYears, c.freeMaintKm, kmYear, ageThisYear) : 0;
+  return base - covered * Math.min(scheduled, base);
+}
+
 export function runningYears(v: VehicleFacts, s: SharedInputs, c: ColumnInputs): YearRow[] {
   const km = kmPerYear(s);
   const rows: YearRow[] = [];
@@ -135,9 +160,9 @@ export function runningYears(v: VehicleFacts, s: SharedInputs, c: ColumnInputs):
     const ageThisYear = c.ageAtStart + y; // age at the end of this year
     const energy = energyCost(v, s, c, km, y);
     const insurance = c.insurancePerYear * Math.pow(1 + s.insuranceIncrease, y - 1);
-    const maintenance = km * c.maintenancePerKm;
-    const tires = tireCost(s, c, km, y);
-    const repairs = ageThisYear > c.warrantyYears ? c.repairsPerYear * repairsAgeFactor(ageThisYear) : 0;
+    const maintenance = maintenanceCost(c, km, ageThisYear);
+    const tires = tireCost(s, c, km, y) + (s.winterMonths > 0 ? c.tireSwapPerYear : 0);
+    const repairs = shareAfter(c.warrantyYears, c.warrantyKm, km, ageThisYear) * c.repairsPerYear * repairsAgeFactor(ageThisYear);
     const registration = s.registrationPerYear + (v.fuelType === "ev" ? s.evAnnualTax : 0);
     const parking = s.parkingPerMonth * 12;
     const charger = y === 1 && s.homeCharging && (v.fuelType === "ev" || v.fuelType === "phev") ? c.homeChargerCost : 0;

@@ -120,6 +120,13 @@ export interface ColumnInputs {
   tireLifeKm: number;
   repairsPerYear: number; // reserve once the basic warranty ends
   warrantyYears: number;
+  warrantyKm: number; // the warranty ends at whichever comes first
+  serviceMonths: number; // the maker's schedule: a visit every serviceMonths or serviceKm, whichever comes first
+  serviceKm: number;
+  serviceVisitCost: number; // $ for one scheduled visit
+  freeMaintYears: number; // scheduled maintenance the maker includes with a new car (0 if none)
+  freeMaintKm: number;
+  tireSwapPerYear: number; // seasonal tire swaps (fall and spring), paid when there is a winter
   homeChargerCost: number; // one-time, EV/PHEV with home charging
   phevElectricShare: number; // 0..1 of km driven on the battery
   // value over time: share of the original MSRP kept after t years

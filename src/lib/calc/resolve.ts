@@ -10,6 +10,7 @@ import {
   WEAK_RESALE_MAKES,
 } from "./defaults";
 import { kmPerYear, luxuryTax, retention } from "./engine";
+import { serviceFor } from "./service";
 import type { ColumnInputs, Condition, Payment, SharedInputs, VehicleFacts } from "./types";
 
 export type Overrides = Partial<ColumnInputs>;
@@ -140,6 +141,7 @@ export function resolveColumn(v: VehicleFacts, s: SharedInputs, payment: Payment
 
   const factors = CLASS_FACTORS[v.classBucket];
   const luxury = LUXURY_MAKES.has(v.make) ? 1.3 : 1;
+  const svc = serviceFor(v.make, v.fuelType);
   const maintenancePerKm = overrides.maintenancePerKm ?? round3(MAINTENANCE_PER_KM[v.fuelType] * factors.maintenance * luxury);
 
   return {
@@ -171,7 +173,15 @@ export function resolveColumn(v: VehicleFacts, s: SharedInputs, payment: Payment
     tireSet: overrides.tireSet ?? factors.tireSet,
     tireLifeKm: overrides.tireLifeKm ?? SOURCES.tireLifeKm.value,
     repairsPerYear: overrides.repairsPerYear ?? (v.fuelType === "ev" ? 450 : 600) * (luxury > 1 ? 1.5 : 1),
-    warrantyYears: overrides.warrantyYears ?? SOURCES.warrantyYears.value,
+    warrantyYears: overrides.warrantyYears ?? svc.warrantyYears,
+    warrantyKm: overrides.warrantyKm ?? svc.warrantyKm,
+    serviceMonths: overrides.serviceMonths ?? svc.serviceMonths,
+    serviceKm: overrides.serviceKm ?? svc.serviceKm,
+    serviceVisitCost: overrides.serviceVisitCost ?? Math.round(SOURCES.serviceVisit.value * luxury),
+    // Free maintenance comes with a new car only; a used car's plan is usually used up or ends with the first owner
+    freeMaintYears: overrides.freeMaintYears ?? (condition === "new" && !owned ? svc.freeMaintYears : 0),
+    freeMaintKm: overrides.freeMaintKm ?? (condition === "new" && !owned ? svc.freeMaintKm : 0),
+    tireSwapPerYear: overrides.tireSwapPerYear ?? SOURCES.tireSwap.value * 2,
     // A plug-in hybrid's small battery refills overnight from a regular outlet, so no paid charger by default
     homeChargerCost: overrides.homeChargerCost ?? (v.fuelType === "phev" ? SOURCES.homeChargerPhev.value : SOURCES.homeCharger.value),
     phevElectricShare: overrides.phevElectricShare ?? phevElectricShare(v, s),

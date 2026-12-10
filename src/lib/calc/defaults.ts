@@ -203,6 +203,22 @@ export const SOURCES = {
   },
   tireLifeKm: { value: 60000, label: "Tire life (km)", status: "estimate", source: "Fairdrive estimate", checked: CHECKED },
   warrantyYears: { value: 3, label: "Basic warranty (years)", status: "estimate", source: "Most makers: 3 years / 60,000 km bumper-to-bumper", checked: CHECKED },
+  serviceVisit: {
+    value: 120,
+    label: "One scheduled service visit",
+    status: "estimate",
+    source: "Synthetic oil and filter change at Edmonton-area dealers, published prices (North Edmonton Kia $126.95, Spruce Grove Nissan $119.95, Sherwood Nissan $119.99)",
+    checked: "2026-12-10",
+    note: "Luxury brands × 1.3, the same as their maintenance per km. It sets the least a year of maintenance can cost: visits a year × this price.",
+  },
+  tireSwap: {
+    value: 95,
+    label: "Seasonal tire swap (tires already on rims)",
+    status: "estimate",
+    source: "Alberta tire shops' published prices for swapping wheels already on rims, about $60–$120 a visit",
+    checked: "2026-12-10",
+    note: "Two swaps a year (fall and spring) when there is a winter. Storage isn't included: many people keep their tires at home.",
+  },
   highKmResale: {
     value: { typicalKm: 20000, cutPerDoubling: 0.25, floor: 0.6 },
     label: "Lower resale for high distance",
