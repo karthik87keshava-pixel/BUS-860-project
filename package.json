@@ -12,7 +12,7 @@
     "data:build": "node scripts/data/build-vehicles.mjs",
     "data:refresh": "npm run data:fetch && npm run data:build && npm run data:prices",
     "data:prices": "node scripts/data/build-prices.mjs && node scripts/data/apply-official.mjs && node scripts/data/apply-ibc.mjs",
-    "data:official": "NODE_USE_ENV_PROXY=1 node scripts/data/official/toyota.mjs && NODE_USE_ENV_PROXY=1 node scripts/data/official/honda.mjs && NODE_USE_ENV_PROXY=1 node scripts/data/official/mazda.mjs && node scripts/data/official/ford.mjs && NODE_USE_ENV_PROXY=1 node scripts/data/official/toyota.mjs lexus && NODE_USE_ENV_PROXY=1 node scripts/data/official/kia.mjs && NODE_USE_ENV_PROXY=1 node scripts/data/official/hyundai.mjs && NODE_USE_ENV_PROXY=1 node scripts/data/official/nissan.mjs && NODE_USE_ENV_PROXY=1 node scripts/data/official/nissan.mjs infiniti",
+    "data:official": "NODE_USE_ENV_PROXY=1 node scripts/data/official/toyota.mjs && NODE_USE_ENV_PROXY=1 node scripts/data/official/honda.mjs && NODE_USE_ENV_PROXY=1 node scripts/data/official/mazda.mjs && node scripts/data/official/ford.mjs && NODE_USE_ENV_PROXY=1 node scripts/data/official/toyota.mjs lexus && NODE_USE_ENV_PROXY=1 node scripts/data/official/kia.mjs && NODE_USE_ENV_PROXY=1 node scripts/data/official/hyundai.mjs && NODE_USE_ENV_PROXY=1 node scripts/data/official/nissan.mjs && NODE_USE_ENV_PROXY=1 node scripts/data/official/nissan.mjs infiniti && node scripts/data/official/from-markdown.mjs",
     "data:photos": "node scripts/data/fetch-photos.mjs"
   },
   "dependencies": {
