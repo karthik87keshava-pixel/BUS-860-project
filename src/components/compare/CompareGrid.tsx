@@ -22,6 +22,7 @@ import { KM_PER_MI, useUnits, type Units } from "@/lib/units";
 import type { Photo, Vehicle } from "@/lib/vehicle-types";
 import { currentTrim } from "@/lib/trim";
 import { BodyOutline } from "./BodyOutline";
+import { PaymentButtons, PriceBox } from "./CarControls";
 import { Chevron, InfoTip, NumberField } from "./controls";
 
 export interface Col {
@@ -431,80 +432,9 @@ function ColumnHeader({ c, isLowest, basis, compact }: { c: Col; isLowest: boole
       >
         ×
       </button>
-      <div className={compact ? "hidden" : ""}>
-      <div className="aspect-[16/10] max-h-[30vh] w-full overflow-hidden bg-soft print:aspect-[3/1]">
-        {v.photo ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={v.photo.url} alt={v.photo.match === "year" ? `${v.year} ${v.make} ${v.family} (may not show this exact trim or colour)` : `${v.make} ${v.family} (photo of the model, may not show this year or trim)`} className="h-full w-full object-cover" loading="lazy" />
-        ) : (
-          <BodyOutline body={v.body} className="h-full w-full p-4" />
-        )}
-      </div>
-      {v.photo ? (
-        <p className="mt-1 truncate text-[10px] leading-tight text-muted" title={`${v.photo.author}, ${v.photo.license}`}>
-          {v.photo.match === "year" ? "Photo" : "Model photo, not this year"}:{" "}
-          <a href={v.photo.pageUrl} target="_blank" rel="noreferrer" className="underline">
-            {v.photo.author}
-          </a>
-          ,{" "}
-          {v.photo.licenseUrl ? (
-            <a href={v.photo.licenseUrl} target="_blank" rel="noreferrer" className="underline">
-              {v.photo.license}
-            </a>
-          ) : (
-            v.photo.license
-          )}
-        </p>
-      ) : (
-        <p className="mt-1 text-[10px] leading-tight text-muted">No free photo found for this model.</p>
-      )}
-      {/* The price, editable right under the photo (owner's request, 2026-12-10): the same number as "Price" in the
-          full breakdown, so a dealer's quote can be typed in where people look first */}
-      <div className="mt-3 flex items-center justify-between gap-3">
-        <span className="self-start pt-2 text-[13px] font-medium text-fg">{c.inputs.owned ? "Worth today" : "Purchase price"}</span>
-        <NumberField
-          label={`Purchase price, ${name}`}
-          value={c.inputs.price}
-          changed={"price" in c.overrides}
-          onChange={(val) => c.setOverride("price", val)}
-          onReset={() => c.resetOverride("price")}
-          prefix="$"
-          min={500}
-          max={20_000_000}
-          step={100}
-        />
-      </div>
-      <p className={`mt-1 text-[11px] ${priceTag(c).verified ? "font-medium text-accent" : "text-muted"}`}>{priceTag(c).text}</p>
-      </div>
-      {isLowest && !compact && <p className="eyebrow mt-4 text-accent" title={basis === "running" ? "Lowest running costs" : "Lowest net cost"}>Lowest cost</p>}
-      <h2 className={`title pr-9 ${compact ? "truncate text-base" : isLowest ? "mt-1 text-lg sm:text-xl" : "mt-4 text-lg sm:text-xl"}`} title={name}>
-        {name}
-      </h2>
-      <p className={`prose-serif mt-1 text-xs italic text-muted ${compact ? "hidden" : ""}`}>
-        {specInUnits(specLine(v), units)}
-      </p>
-      {v.ratingSource === "EPA" && (
-        <p className={`text-[11px] text-muted ${compact ? "hidden" : ""}`}>
-          Fuel rating from the US EPA (NRCan hasn&rsquo;t published this one yet).
-          {v.availabilityNote && <span className="block text-warn">{v.availabilityNote}</span>}
-        </p>
-      )}
-      {/* In the shrunken header the × sits at the top right, so the choices keep clear of it */}
-      <div className={`flex flex-wrap items-center gap-2 ${compact ? "mt-1 pr-9" : "mt-4"}`}>
-        <div className="inline-flex rounded-full border border-line p-0.5 text-xs" role="group" aria-label={`Payment option for ${name}`}>
-          {/* A model year no longer sold new can't be leased, so the choice isn't offered */}
-          {(["loan", "lease", "cash"] as const).filter((p) => p !== "lease" || c.canLease).map((p) => (
-            <button
-              key={p}
-              type="button"
-              aria-pressed={c.inputs.payment === p && !c.inputs.owned}
-              onClick={() => c.setPayment(p)}
-              className={`rounded-full px-2 py-1 capitalize sm:px-3 ${c.inputs.payment === p && !c.inputs.owned ? "bg-accent text-on-accent" : "text-muted hover:text-fg print:hidden"}`}
-            >
-              {p}
-            </button>
-          ))}
-        </div>
+      {/* The choices sit right above the photo (owner's request, 2026-12-10); the × is at the top right, so they keep clear of it */}
+      <div className={`flex flex-wrap items-center gap-2 pt-9 sm:pt-0 sm:pr-10 ${compact ? "" : "mb-3"}`}>
+        <PaymentButtons c={c} name={name} />
         {/* New or used changes the price, fees and loan rate, so it is a clear choice (leases are always new) */}
         {c.inputs.owned ? null : c.inputs.payment === "lease" ? (
           <span className="rounded-full border border-line px-2.5 py-1 text-xs text-muted">New (lease)</span>
@@ -539,6 +469,51 @@ function ColumnHeader({ c, isLowest, basis, compact }: { c: Col; isLowest: boole
           </span>
         )}
       </div>
+      <div className={compact ? "hidden" : ""}>
+      <div className="aspect-[16/10] max-h-[30vh] w-full overflow-hidden bg-soft print:aspect-[3/1]">
+        {v.photo ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={v.photo.url} alt={v.photo.match === "year" ? `${v.year} ${v.make} ${v.family} (may not show this exact trim or colour)` : `${v.make} ${v.family} (photo of the model, may not show this year or trim)`} className="h-full w-full object-cover" loading="lazy" />
+        ) : (
+          <BodyOutline body={v.body} className="h-full w-full p-4" />
+        )}
+      </div>
+      {v.photo ? (
+        <p className="mt-1 truncate text-[10px] leading-tight text-muted" title={`${v.photo.author}, ${v.photo.license}`}>
+          {v.photo.match === "year" ? "Photo" : "Model photo, not this year"}:{" "}
+          <a href={v.photo.pageUrl} target="_blank" rel="noreferrer" className="underline">
+            {v.photo.author}
+          </a>
+          ,{" "}
+          {v.photo.licenseUrl ? (
+            <a href={v.photo.licenseUrl} target="_blank" rel="noreferrer" className="underline">
+              {v.photo.license}
+            </a>
+          ) : (
+            v.photo.license
+          )}
+        </p>
+      ) : (
+        <p className="mt-1 text-[10px] leading-tight text-muted">No free photo found for this model.</p>
+      )}
+      {/* The price, editable right under the photo (owner's request, 2026-12-10) */}
+      <div className="mt-3">
+        <PriceBox c={c} name={name} />
+      </div>
+      </div>
+      {isLowest && !compact && <p className="eyebrow mt-4 text-accent" title={basis === "running" ? "Lowest running costs" : "Lowest net cost"}>Lowest cost</p>}
+      <h2 className={`title pr-9 ${compact ? "truncate text-base" : isLowest ? "mt-1 text-lg sm:text-xl" : "mt-4 text-lg sm:text-xl"}`} title={name}>
+        {name}
+      </h2>
+      <p className={`prose-serif mt-1 text-xs italic text-muted ${compact ? "hidden" : ""}`}>
+        {specInUnits(specLine(v), units)}
+      </p>
+      {v.ratingSource === "EPA" && (
+        <p className={`text-[11px] text-muted ${compact ? "hidden" : ""}`}>
+          Fuel rating from the US EPA (NRCan hasn&rsquo;t published this one yet).
+          {v.availabilityNote && <span className="block text-warn">{v.availabilityNote}</span>}
+        </p>
+      )}
     </div>
   );
 }
@@ -1198,15 +1173,6 @@ function buildSections(shared: SharedInputs, units: Units): Section[] {
     },
   };
   return list.map((sec) => ({ ...sec, rows: sec.rows.filter((r) => r.id !== "runningTotal" && r.id !== "net"), subtotal: subtotals[sec.id] }));
-}
-
-/** The price label under a car's name: verified, estimated, used or changed by the user. */
-function priceTag(c: Col): { text: string; verified: boolean } {
-  if (c.inputs.owned) return { text: "price" in c.overrides ? "Worth today (your number)" : "Worth today (our estimate)", verified: false };
-  if ("price" in c.overrides) return { text: "Your price", verified: false };
-  if (c.inputs.condition === "used") return { text: "Estimated used price today", verified: false };
-  if (c.v.msrpStatus === "official") return { text: `✓ Official price${c.trim ? ` · ${c.trim}` : ""}`, verified: true };
-  return c.v.msrpStatus === "verified" ? { text: "✓ Verified price", verified: true } : { text: "Estimated price", verified: false };
 }
 
 function Total({ total, first }: { total: number; first?: number }) {

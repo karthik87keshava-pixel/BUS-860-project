@@ -267,3 +267,9 @@ Some carmaker sites block automated tools, so the owner had Claude in Chrome rea
 - The lease math stays as it is (the group chose option A). Over the same period a lease's real cost comes out close to a loan's: the lease payment is lower, but the car is handed back, so nothing is sold at the end.
 - Each car's tile in the answer card now shows its monthly payment ("$504 a month lease payment", "$662 a month loan payment" or "Paid in cash") under its real cost. When a lease is compared with a loan or cash, one line under the tiles explains why the totals end up close.
 - "Try changing" has a Down payment box at the top: one dollar amount used for every loan and lease (cash cars are paid in full). Until a number is typed, our defaults stay (10% of the price on a loan, nothing down on a lease) and the note lists each car's current amount. "Reset to defaults" clears it. The lease math already used a down payment (it lowers the capitalized cost, with GST on it), so no formula changed.
+
+## 2026-12-10: Payment buttons above the photo, price box below it
+
+- Asked by the team: Loan / Lease / Cash buttons now sit on top of each car photo, and the editable purchase price sits under it.
+- Both places have them: the tiles in "The answer" card and the car column headers. They are the same setting, so changing one changes the other.
+- No calculation, source or default changed. Layout only.

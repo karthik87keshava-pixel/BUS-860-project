@@ -7,6 +7,7 @@ import type { Verdict as VerdictText } from "@/lib/summary";
 import type { Confidence } from "@/lib/whatif";
 import { useUnits } from "@/lib/units";
 import { BodyOutline } from "./BodyOutline";
+import { PaymentButtons, PriceBox } from "./CarControls";
 import type { Col } from "./CompareGrid";
 
 type Metric = "month" | "km" | "total";
@@ -79,22 +80,26 @@ export function Verdict({
         {cols.map((c, i) => {
           const win = lowest.index === i;
           return (
-            <a
-              key={c.key}
-              href={`#car-${c.key}`}
-              className={`block border p-3 transition hover:border-fg ${win ? "border-accent bg-accent-soft" : "border-line"}`}
-            >
-              <span className="block aspect-[16/9] overflow-hidden bg-soft">
+            // Each tile: the payment choice above the photo, the price box below it (owner's request, 2026-12-10).
+            // They change the same numbers as the car's column; the photo and name jump to that column.
+            <div key={c.key} className={`flex flex-col border p-3 ${win ? "border-accent bg-accent-soft" : "border-line"}`}>
+              <div className="no-print mb-2">
+                <PaymentButtons c={c} name={names[i]} where=" (answer card)" full />
+              </div>
+              <a href={`#car-${c.key}`} className="block aspect-[16/9] overflow-hidden bg-soft" aria-label={`Go to ${fullNames[i]} in the table`}>
                 {c.v.photo ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={c.v.photo.url} alt="" className="h-full w-full object-cover" loading="lazy" />
                 ) : (
                   <BodyOutline body={c.v.body} className="h-full w-full p-2" />
                 )}
-              </span>
-              <span className="mt-2 block text-sm font-semibold leading-snug" title={fullNames[i]}>
+              </a>
+              <div className="no-print mt-2">
+                <PriceBox c={c} name={names[i]} where=" (answer card)" small />
+              </div>
+              <a href={`#car-${c.key}`} className="mt-2 block text-sm font-semibold leading-snug hover:underline" title={fullNames[i]}>
                 {fullNames[i]}
-              </span>
+              </a>
               <span className="title mt-2 block text-2xl">{c.pending ? "—" : value(c)}</span>
               <span className="block text-xs text-muted">{caption}</span>
               {/* The payment itself, so a lease's lower monthly payment is plain to see beside its real cost */}
@@ -105,7 +110,7 @@ export function Verdict({
               )}
               {win && <span className="eyebrow mt-1 block text-[11px] text-accent">Lowest cost</span>}
               <span className="sr-only">{names[i]}</span>
-            </a>
+            </div>
           );
         })}
       </div>
