@@ -430,10 +430,14 @@ export function CompareTool() {
       }
       return s;
     });
-  const setLoanRate = (apr: number) =>
+  // The interest-rate slider moves every loan and lease rate by the same amount; it sends one rate per column (null: not financed)
+  const setRates = (rates: (number | null)[]) =>
     update((s) => {
       cols.forEach((c, i) => {
-        if (c.inputs.payment === "loan" && s.columns[i]) s.columns[i].overrides.apr = Math.round(apr * 10000) / 10000;
+        const r = rates[i];
+        if (r === null || r === undefined || !s.columns[i]) return;
+        if (c.inputs.payment === "loan") s.columns[i].overrides.apr = Math.round(r * 10000) / 10000;
+        if (c.inputs.payment === "lease") s.columns[i].overrides.leaseRate = Math.round(r * 10000) / 10000;
       });
       return s;
     });
@@ -444,6 +448,7 @@ export function CompareTool() {
       delete s.shared.gasPremium;
       for (const c of s.columns) {
         delete c.overrides.apr;
+        delete c.overrides.leaseRate;
         delete c.overrides.insurancePerYear;
         delete c.overrides.retentionYearly;
       }
@@ -576,7 +581,7 @@ export function CompareTool() {
             pair={pair}
             setDistance={setDistance}
             setGas={setGas}
-            setLoanRate={setLoanRate}
+            setRates={setRates}
             onReset={resetSliders}
             footnote={
               // Each car is costed as if it did all the driving, which is not how a two-car household works

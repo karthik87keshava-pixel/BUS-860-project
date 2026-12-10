@@ -1,7 +1,7 @@
 "use client";
 // "Try changing": sliders for the numbers most likely to change the answer. Each one edits the same input as the
 // boxes in the breakdown (so the share link and the table follow), and says where the answer would flip.
-import { useDeferredValue, useMemo } from "react";
+import { useDeferredValue, useMemo, useState } from "react";
 import { breakEvenKm } from "@/lib/breakeven";
 import { resolveColumn, type SharedInputs } from "@/lib/calc";
 import { distance, money } from "@/lib/format";
@@ -13,7 +13,9 @@ const KM_MIN = 2000;
 const KM_MAX = 60000;
 const GAS_STEP = 0.05;
 const GAS_RANGE = 0.4;
-const APR_MAX = 0.12;
+const RATE_DOWN = -0.04; // the interest-rate slider moves every rate from 4 points lower...
+const RATE_UP = 0.05; // ...to 5 points higher than our estimates (never below 0%)
+const RATE_STEP = 0.0025;
 
 const car = (c: Col): WhatIfCar => ({ v: c.v, payment: c.inputs.payment, overrides: c.overrides });
 const pctText = (x: number) => `${Math.round(x * 100)}%`;
@@ -28,7 +30,7 @@ export function TryChanging({
   pair,
   setDistance,
   setGas,
-  setLoanRate,
+  setRates,
   onReset,
   footnote,
 }: {
@@ -40,7 +42,7 @@ export function TryChanging({
   pair: { winner: number; rival: number };
   setDistance: (kmYear: number) => void;
   setGas: (offset: number) => void;
-  setLoanRate: (apr: number) => void;
+  setRates: (rates: (number | null)[]) => void;
   onReset: () => void;
   footnote?: React.ReactNode;
 }) {
@@ -53,7 +55,6 @@ export function TryChanging({
   const riv = names[pair.rival];
   const kmYear = Math.round(shared.kmMode === "yearly" ? shared.kmPerYear : shared.kmPerDay * shared.daysPerWeek * 52);
   const usesGas = cols.some((c) => c.v.fuelType !== "ev");
-  const loans = cols.filter((c) => c.inputs.payment === "loan");
   const gasOffset = shared.gasRegular - defaults.gasRegular;
 
   // Where each slider would flip the answer. Each re-runs the existing calculation with that one input changed.
@@ -61,7 +62,6 @@ export function TryChanging({
     const { cols, shared } = later;
     const W = cols[pair.winner];
     const R = cols[pair.rival];
-    const loans = cols.filter((c) => c.inputs.payment === "loan");
     const cost = (c: Col, s: SharedInputs, ov = c.overrides) => costOf(resultWith(car(c), s, ov), basis);
     const km = breakEvenKm(car(W), car(R), shared);
     const gas = usesGas
@@ -76,9 +76,13 @@ export function TryChanging({
         )
       : null;
     const gasHigher = gas !== null && cost(R, { ...shared, gasRegular: defaults.gasRegular + GAS_RANGE, gasPremium: defaults.gasPremium + GAS_RANGE }) < cost(W, { ...shared, gasRegular: defaults.gasRegular + GAS_RANGE, gasPremium: defaults.gasPremium + GAS_RANGE });
-    const withApr = (c: Col, a: number) => (c.inputs.payment === "loan" ? { ...c.overrides, apr: a } : c.overrides);
-    const apr = loans.length ? findTip((a) => cost(R, shared, withApr(R, a)) - cost(W, shared, withApr(W, a)), 0, APR_MAX, 0.0005) : null;
-    const aprHigher = apr !== null && cost(R, shared, withApr(R, APR_MAX)) < cost(W, shared, withApr(W, APR_MAX));
+    const base = rateBases(cols, shared);
+    const withRate = (i: number, off: number) => rateOverrides(cols[i], base[i], off);
+    const financed = base.some((b) => b !== null);
+    const apr = financed
+      ? findTip((o) => cost(R, shared, withRate(pair.rival, o)) - cost(W, shared, withRate(pair.winner, o)), RATE_DOWN, RATE_UP, 0.0005)
+      : null;
+    const aprHigher = apr !== null && cost(R, shared, withRate(pair.rival, RATE_UP)) < cost(W, shared, withRate(pair.winner, RATE_UP));
     return { km, gas, gasHigher, apr, aprHigher };
   }, [later, basis, pair.winner, pair.rival, usesGas, defaults]);
 
@@ -116,8 +120,34 @@ export function TryChanging({
     : `The ${win} stays cheaper anywhere from ${distance(1000, units)} to ${distance(100000, units)} a year.`;
   const gasNote =
     tips.gas !== null ? `The ${riv} wins if regular gas is ${tips.gasHigher ? "above" : "below"} $${tips.gas.toFixed(2)} a litre.` : stays;
-  const aprNote = tips.apr !== null ? `The ${riv} wins if the loan rate is ${tips.aprHigher ? "above" : "below"} ${(tips.apr * 100).toFixed(2)}%.` : stays;
-  const aprNow = loans.length ? loans[0].inputs.apr : 0;
+  // Interest rate: one slider for every loan and lease, as a shift from our estimates
+  const bases = rateBases(cols, shared);
+  const firstFin = bases.findIndex((b) => b !== null);
+  const rateNow = (i: number) => (cols[i].inputs.payment === "loan" ? cols[i].inputs.apr : cols[i].inputs.leaseRate);
+  const rateOffset = firstFin >= 0 ? rateNow(firstFin) - (bases[firstFin] as number) : 0;
+  const kinds = [...new Set(cols.filter((c, i) => bases[i] !== null).map((c) => c.inputs.payment))];
+  const pct2 = (x: number) => `${(x * 100).toFixed(2)}%`;
+  const rateValue = kinds
+    .map((k) => {
+      const i = cols.findIndex((c, j) => bases[j] !== null && c.inputs.payment === k);
+      return kinds.length === 2 ? `${pct2(rateNow(i))} ${k}` : pct2(rateNow(i));
+    })
+    .join(", ");
+  const rateLabel = kinds.length === 2 ? "Interest rate (loan and lease)" : kinds[0] === "lease" ? "Lease rate" : "Loan rate";
+  const aprNote =
+    tips.apr === null
+      ? stays
+      : kinds.length === 1
+        ? `The ${riv} wins if the ${kinds[0]} rate is ${tips.aprHigher ? "above" : "below"} ${pct2(Math.max(0, (bases[firstFin] as number) + tips.apr))}.`
+        : `The ${riv} wins if rates go ${tips.apr > 0 ? "up" : "down"} by more than ${Math.abs(tips.apr * 100).toFixed(2)} points.`;
+  const setRateOffset = (off: number) => setRates(bases.map((b) => (b === null ? null : Math.max(0, b + off))));
+
+  // Insurance and resale: one slider per car, folded away under a heading
+  const ready = perCar.length === cols.length;
+  const insFlips = ready && perCar.some((p) => p.insTip !== null);
+  const resaleRows = ready ? cols.map((c, i) => ({ c, i, r: perCar[i].resale })).filter((x) => x.r) : [];
+  const resaleFlips = resaleRows.some(({ r }) => r && r.tie >= r.lo && r.tie <= r.hi);
+  const flipHint = (flips: boolean) => (flips ? "Can change the answer. Open to see where." : "Doesn't change the answer in this range.");
 
   return (
     <section aria-labelledby="try-title" className="no-print rounded-sm border border-line-strong bg-white p-5 sm:p-7">
@@ -156,80 +186,123 @@ export function TryChanging({
             note={gasNote}
           />
         )}
-        {cols.map((c, i) => {
-          const r = perCar.length === cols.length ? perCar[i].resale : null;
-          if (!r) return null;
-          const tieIn = r.tie >= r.lo && r.tie <= r.hi;
-          const note =
-            i === pair.winner
-              ? tieIn
-                ? `The ${names[i]} loses its lead if it keeps less than ${pctText(r.tie)} of its value.`
-                : stays
-              : tieIn
-                ? `The ${names[i]} wins if it keeps ${pctText(r.tie)} of its value.`
-                : r.tie > r.hi
-                  ? `Even at ${pctText(r.hi)}, the ${names[i]} stays more expensive.`
-                  : `The ${names[i]} wins anywhere in this range.`;
-          return (
-            <Slider
-              key={`resale-${c.key}`}
-              label={`${names[i]}: resale after ${shared.years} year${shared.years > 1 ? "s" : ""}`}
-              value={pctText(r.share)}
-              min={r.lo}
-              max={r.hi}
-              step={0.05}
-              at={Math.min(r.hi, Math.max(r.lo, Math.round(r.share * 20) / 20))}
-              onChange={(x) => {
-                const y = yearlyForShare(car(c), shared, c.inputs.price, x);
-                if (y !== null) c.setOverride("retentionYearly", y);
-              }}
-              ends={[pctText(r.lo), pctText(r.hi)]}
-              note={note}
-            />
-          );
-        })}
-        {cols.map((c, i) => {
-          if (perCar.length !== cols.length) return null;
-          const { insBase, insTip } = perCar[i];
-          if (!(insBase > 0)) return null;
-          const ratio = c.inputs.insurancePerYear / insBase;
-          const note =
-            insTip === null
-              ? stays
-              : i === pair.winner
-                ? `The ${names[i]} loses its lead if its insurance is above ${money(Math.round(insTip / 10) * 10)} a year.`
-                : `The ${names[i]} wins if its insurance is below ${money(Math.round(insTip / 10) * 10)} a year.`;
-          return (
-            <Slider
-              key={`ins-${c.key}`}
-              label={`${names[i]}: insurance a year`}
-              value={`${money(c.inputs.insurancePerYear)} (${pctText(ratio)} of our guess)`}
-              min={0.5}
-              max={2}
-              step={0.05}
-              at={Math.min(2, Math.max(0.5, Math.round(ratio * 20) / 20))}
-              onChange={(x) => c.setOverride("insurancePerYear", Math.round((insBase * x) / 10) * 10)}
-              ends={["50%", "200%"]}
-              note={note}
-            />
-          );
-        })}
-        {loans.length > 0 && (
+        {firstFin >= 0 && (
           <Slider
-            label="Loan rate"
-            value={`${(aprNow * 100).toFixed(2)}%`}
-            min={0}
-            max={APR_MAX}
-            step={0.0025}
-            at={Math.min(APR_MAX, Math.max(0, aprNow))}
-            onChange={setLoanRate}
-            ends={["0%", `${APR_MAX * 100}%`]}
+            label={rateLabel}
+            value={rateValue}
+            min={RATE_DOWN}
+            max={RATE_UP}
+            step={RATE_STEP}
+            at={Math.min(RATE_UP, Math.max(RATE_DOWN, Math.round(rateOffset / RATE_STEP) * RATE_STEP))}
+            onChange={setRateOffset}
+            ends={["4 points lower", "5 points higher"]}
             note={aprNote}
           />
+        )}
+        {ready && cols.some((c, i) => perCar[i].insBase > 0) && (
+          <Group title="Insurance, per car" hint={flipHint(insFlips)}>
+            {cols.map((c, i) => {
+              const { insBase, insTip } = perCar[i];
+              if (!(insBase > 0)) return null;
+              const ratio = c.inputs.insurancePerYear / insBase;
+              const note =
+                insTip === null
+                  ? stays
+                  : i === pair.winner
+                    ? `The ${names[i]} loses its lead if its insurance is above ${money(Math.round(insTip / 10) * 10)} a year.`
+                    : `The ${names[i]} wins if its insurance is below ${money(Math.round(insTip / 10) * 10)} a year.`;
+              return (
+                <Slider
+                  key={`ins-${c.key}`}
+                  label={`${names[i]}: a year`}
+                  value={`${money(c.inputs.insurancePerYear)} (${pctText(ratio)} of our guess)`}
+                  min={0.5}
+                  max={2}
+                  step={0.05}
+                  at={Math.min(2, Math.max(0.5, Math.round(ratio * 20) / 20))}
+                  onChange={(x) => c.setOverride("insurancePerYear", Math.round((insBase * x) / 10) * 10)}
+                  ends={["50%", "200%"]}
+                  note={note}
+                />
+              );
+            })}
+          </Group>
+        )}
+        {resaleRows.length > 0 && (
+          <Group title={`Resale after ${shared.years} year${shared.years > 1 ? "s" : ""}, per car`} hint={flipHint(resaleFlips)}>
+            {resaleRows.map(({ c, i, r }) => {
+              if (!r) return null;
+              const tieIn = r.tie >= r.lo && r.tie <= r.hi;
+              const note =
+                i === pair.winner
+                  ? tieIn
+                    ? `The ${names[i]} loses its lead if it keeps less than ${pctText(r.tie)} of its value.`
+                    : stays
+                  : tieIn
+                    ? `The ${names[i]} wins if it keeps ${pctText(r.tie)} of its value.`
+                    : r.tie > r.hi
+                      ? `Even at ${pctText(r.hi)}, the ${names[i]} stays more expensive.`
+                      : `The ${names[i]} wins anywhere in this range.`;
+              return (
+                <Slider
+                  key={`resale-${c.key}`}
+                  label={`${names[i]}: share of price kept`}
+                  value={pctText(r.share)}
+                  min={r.lo}
+                  max={r.hi}
+                  step={0.05}
+                  at={Math.min(r.hi, Math.max(r.lo, Math.round(r.share * 20) / 20))}
+                  onChange={(x) => {
+                    const y = yearlyForShare(car(c), shared, c.inputs.price, x);
+                    if (y !== null) c.setOverride("retentionYearly", y);
+                  }}
+                  ends={[pctText(r.lo), pctText(r.hi)]}
+                  note={note}
+                />
+              );
+            })}
+          </Group>
         )}
       </div>
       {footnote && <p className="mt-4 border-t border-line pt-4 text-sm leading-snug text-muted">{footnote}</p>}
     </section>
+  );
+}
+
+// The interest rate each financed column would have with no rate typed in (null: paid in cash)
+function rateBases(cols: Col[], shared: SharedInputs): (number | null)[] {
+  return cols.map((c) => {
+    if (c.inputs.payment !== "loan" && c.inputs.payment !== "lease") return null;
+    const { apr: _a, leaseRate: _l, ...rest } = c.overrides;
+    void _a;
+    void _l;
+    const r = resolveColumn(c.v, shared, c.inputs.payment, rest);
+    return c.inputs.payment === "loan" ? r.apr : r.leaseRate;
+  });
+}
+
+function rateOverrides(c: Col, base: number | null, off: number) {
+  if (base === null) return c.overrides;
+  const r = Math.max(0, base + off);
+  return c.inputs.payment === "loan" ? { ...c.overrides, apr: r } : { ...c.overrides, leaseRate: r };
+}
+
+// A folded heading with a down arrow; the sliders inside show when it is opened
+function Group({ title, hint, children }: { title: string; hint: string; children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="border-t border-line py-3">
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-11 w-full items-center gap-3 text-left hover:text-accent">
+        <span className="flex-1">
+          <span className="block text-sm font-semibold">{title}</span>
+          {!open && <span className="block text-xs text-muted">{hint}</span>}
+        </span>
+        <svg aria-hidden viewBox="0 0 20 20" className={`h-5 w-5 shrink-0 transition-transform ${open ? "rotate-180" : ""}`}>
+          <path d="M5 7.5l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.6" />
+        </svg>
+      </button>
+      {open && <div className="pl-1">{children}</div>}
+    </div>
   );
 }
 
