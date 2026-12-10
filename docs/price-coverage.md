@@ -1,10 +1,10 @@
 # Price coverage
 
-Generated 2026-11-09 by `npm run data:prices`.
+Generated 2026-12-10 by `npm run data:prices`.
 
 **Every one of the 18,878 vehicle versions has a pre-filled price.** 141 are the exact published base price for that model year (verified, with source). The other 18,737 are estimates built from a family base price, the price index and the version rules described on the "How we calculate" page.
 
-Price index: Statistics Canada CPI, Purchase of passenger vehicles (2002=100), table 18-10-0005-01, downloaded 2026-11-09.
+Price index: Statistics Canada CPI, Purchase of passenger vehicles (2002=100), table 18-10-0005-01, downloaded 2026-12-10.
 
 - Family base prices: 705 families in `data/prices/family-prices.csv` (estimates)
 - Verified base prices: 81 rows in `data/prices/verified-prices.csv`, each with a source link and date
