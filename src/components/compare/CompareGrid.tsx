@@ -85,34 +85,9 @@ export function CompareGrid({
   const [closed, setClosed] = useState<Record<string, boolean>>({});
   const headRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
-  const sentinelRef = useRef<HTMLDivElement>(null);
-  const [compact, setCompact] = useState(false);
-
-  // Once the page has scrolled past the top of the column headers, the sticky header shrinks to name + payment option
-  // Hysteresis: when the header shrinks, the browser keeps the content in place by scrolling up by the height it lost,
-  // so the header only grows back once the page is scrolled further up than that (otherwise the two would flicker).
-  useEffect(() => {
-    const el = sentinelRef.current;
-    if (!el) return;
-    let isCompact = false;
-    let fullHeight = 0;
-    const check = () => {
-      const top = el.getBoundingClientRect().top;
-      const header = el.nextElementSibling as HTMLElement | null;
-      if (!isCompact && header) fullHeight = header.offsetHeight;
-      const growBackAt = Math.max(300, fullHeight - 60);
-      if (!isCompact && top < -40) isCompact = true;
-      else if (isCompact && top > growBackAt) isCompact = false;
-      setCompact(isCompact);
-    };
-    check();
-    window.addEventListener("scroll", check, { passive: true });
-    window.addEventListener("resize", check);
-    return () => {
-      window.removeEventListener("scroll", check);
-      window.removeEventListener("resize", check);
-    };
-  }, []);
+  // The column headers (photos, names, prices) scroll away with the page like everything else; they used to stick to
+  // the top and shrink to names only, which hid the photos (owner's request, 2026-12-10).
+  const compact = false;
 
   // Keep the header and the rows scrolled together sideways (phones). Only the part being scrolled leads;
   // copying both ways (and fractions of a pixel on phones) would cancel swipes and smooth scrolling.
@@ -165,9 +140,8 @@ export function CompareGrid({
     // Firefox) jumped the page back by the height it lost, so the header and its Add button moved away from the
     // pointer and a click on it missed. With anchoring off here the header collapses in place, as it already did in Safari.
     <div className="print-full font-label [overflow-anchor:none]">
-      <div ref={sentinelRef} aria-hidden />
-      {/* Sticky column headers */}
-      <div className={`sticky top-0 z-30 border-b border-line bg-white print:static ${compact ? "compact-head" : ""}`}>
+      {/* Column headers */}
+      <div className="relative z-30 border-b border-line bg-white">
         {/* Phones and tablets: buttons to move between columns (swiping works too) */}
         {cols.length > 0 && (
           <div className={`no-print mx-auto max-w-7xl items-center justify-between px-4 pt-2 text-xs text-muted sm:px-6 lg:hidden ${fit ? "hidden sm:flex" : "flex"}`}>

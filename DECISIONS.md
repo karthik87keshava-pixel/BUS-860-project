@@ -219,3 +219,4 @@ The five points from the professor's review that were still open after rounds 1 
 
 ## 2026-12-10: Review fixes merged to the live site
 The four review-fix rounds above (user review rounds 1–3 and the professor's feedback) were merged into the live branch on the project owner's instruction. The version before them is kept as branch `backup-before-review-fixes` (commit 5b25e04), so the site can go back to it.
+- **2026-12-10: Car photos stay when scrolling (owner's request).** The column headers (photo, name, price) no longer stick to the top and shrink to names only; they scroll with the page like the rest of it.
