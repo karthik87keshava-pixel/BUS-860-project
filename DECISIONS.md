@@ -258,3 +258,7 @@ Some carmaker sites block automated tools, so the owner had Claude in Chrome rea
   - Treated like other performance versions (they only take a trim that names them): Maybach, Turbo GT, Wilderness, SVR, Bison, AEV.
   - A diesel row no longer takes the gas trims' prices when the model also has a gas row. GM lists the diesel as an extra-cost option, so 28 Chevrolet and GMC diesel rows keep their estimates.
   - When a list is known to miss its cheapest trims (2027 Porsche Taycan), a row whose trim isn't listed keeps its estimate.
+
+## 2026-12-10: Purchase price under the photo; G-Class photo (owner's request)
+- Each car's price is now an editable "Purchase price" box right under its photo. It is the same number as "Price" in the full breakdown: typing a dealer's quote in either place changes both, and "reset to default" brings back the official or estimated price. The note under it still says where the price comes from (official, verified, estimated or "Your price").
+- The automatic photo search picked a G 450d (a diesel not sold in Canada) for the current G-Class. Photos can now be chosen by hand in `src/data/photos.json` with `pinnedFrom` (the first model year they apply to), and an entry for one fuel ("Mercedes-Benz|G-Class|ev") wins over the general one. 2025+ gas G-Class: Mercedes-AMG G 63 (W465), photo by Alexandre Prevot, CC BY-SA 4.0. 2025+ electric G 580: photo by Alexander Migl, CC BY-SA 4.0. Older G-Class years keep the automatic photo.

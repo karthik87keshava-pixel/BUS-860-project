@@ -458,6 +458,23 @@ function ColumnHeader({ c, isLowest, basis, compact }: { c: Col; isLowest: boole
       ) : (
         <p className="mt-1 text-[10px] leading-tight text-muted">No free photo found for this model.</p>
       )}
+      {/* The price, editable right under the photo (owner's request, 2026-12-10): the same number as "Price" in the
+          full breakdown, so a dealer's quote can be typed in where people look first */}
+      <div className="mt-3 flex items-center justify-between gap-3">
+        <span className="self-start pt-2 text-[13px] font-medium text-fg">{c.inputs.owned ? "Worth today" : "Purchase price"}</span>
+        <NumberField
+          label={`Purchase price, ${name}`}
+          value={c.inputs.price}
+          changed={"price" in c.overrides}
+          onChange={(val) => c.setOverride("price", val)}
+          onReset={() => c.resetOverride("price")}
+          prefix="$"
+          min={500}
+          max={20_000_000}
+          step={100}
+        />
+      </div>
+      <p className={`mt-1 text-[11px] ${priceTag(c).verified ? "font-medium text-accent" : "text-muted"}`}>{priceTag(c).text}</p>
       </div>
       {isLowest && !compact && <p className="eyebrow mt-4 text-accent" title={basis === "running" ? "Lowest running costs" : "Lowest net cost"}>Lowest cost</p>}
       <h2 className={`title pr-9 ${compact ? "truncate text-base" : isLowest ? "mt-1 text-lg sm:text-xl" : "mt-4 text-lg sm:text-xl"}`} title={name}>
@@ -472,9 +489,6 @@ function ColumnHeader({ c, isLowest, basis, compact }: { c: Col; isLowest: boole
           {v.availabilityNote && <span className="block text-warn">{v.availabilityNote}</span>}
         </p>
       )}
-      <p className={`text-[13px] ${compact ? "hidden" : ""} ${priceTag(c).verified ? "font-medium text-accent" : "text-muted"}`}>
-        {priceTag(c).text}: <span className="font-medium text-fg">{money(c.inputs.price)}</span>
-      </p>
       {/* In the shrunken header the × sits at the top right, so the choices keep clear of it */}
       <div className={`flex flex-wrap items-center gap-2 ${compact ? "mt-1 pr-9" : "mt-4"}`}>
         <div className="inline-flex rounded-full border border-line p-0.5 text-xs" role="group" aria-label={`Payment option for ${name}`}>

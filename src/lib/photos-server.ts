@@ -14,7 +14,7 @@ const HEADERS = { "User-Agent": "Fairdrive/1.0 (University of Alberta BUS 860 st
 const MONTH = 60 * 60 * 24 * 30;
 
 // Pre-fetched photos per make|model; "year" (when known) is the model year shown, so captions stay accurate
-const photos = cached as Record<string, (Photo & { year?: number }) | null>;
+const photos = cached as Record<string, (Photo & { year?: number; pinnedFrom?: number }) | null>;
 
 const FREE = /^(cc|public domain|pd|cc0)/i;
 // Not the version sold in Canada, or not a regular car: other markets, fleet and race cars
@@ -148,6 +148,13 @@ export function photoKey(make: string, family: string) {
 
 export async function findPhoto(make: string, family: string, year?: number, fuelType?: string): Promise<Photo | null> {
   const key = photoKey(make, family);
+  // A photo the team chose by hand wins for model years from "pinnedFrom" on (the automatic search picked a version
+  // not sold in Canada); a "<make>|<family>|<fuel>" entry wins over the plain one (an electric G-Class looks different)
+  const pin = (fuelType && photos[`${key}|${fuelType}`]) || photos[key];
+  if (pin?.pinnedFrom && year && year >= pin.pinnedFrom) {
+    const { year: shownYear, pinnedFrom: _from, ...photo } = pin;
+    return { ...photo, match: shownYear && Math.abs(shownYear - year) <= 1 ? "year" : "model" };
+  }
   try {
     if (year) {
       const p = await yearPhoto(make, family, year, fuelType);
@@ -157,8 +164,8 @@ export async function findPhoto(make: string, family: string, year?: number, fue
     console.warn(`[photos] year lookup failed for ${key} ${year}: ${(e as Error).message}`);
   }
   const stored = photos[key];
-  if (stored && !wrongVersion(stored.pageUrl, fuelType)) {
-    const { year: shownYear, ...photo } = stored;
+  if (stored && !stored.pinnedFrom && !wrongVersion(stored.pageUrl, fuelType)) {
+    const { year: shownYear, pinnedFrom: _pin, ...photo } = stored;
     return { ...photo, match: year && shownYear && Math.abs(shownYear - year) <= 1 ? "year" : "model" };
   }
   try {

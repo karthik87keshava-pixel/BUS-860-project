@@ -6,5 +6,25 @@
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "year": 2024
+ },
+ "Mercedes-Benz|G-Class": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a3/Mercedes-AMG_G_63_W465_%2854904411961%29.jpg/960px-Mercedes-AMG_G_63_W465_%2854904411961%29.jpg",
+  "pageUrl": "https://commons.wikimedia.org/wiki/File:Mercedes-AMG_G_63_W465_(54904411961).jpg",
+  "author": "Alexandre Prevot",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "match": "model",
+  "year": 2025,
+  "pinnedFrom": 2025
+ },
+ "Mercedes-Benz|G-Class|ev": {
+  "url": "https://commons.wikimedia.org/wiki/Special:FilePath/Mercedes-Benz_G_580_with_EQ_Technology_DSC_8256.jpg?width=960",
+  "pageUrl": "https://commons.wikimedia.org/wiki/File:Mercedes-Benz_G_580_with_EQ_Technology_DSC_8256.jpg",
+  "author": "Alexander Migl",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "match": "model",
+  "year": 2025,
+  "pinnedFrom": 2025
  }
 }
