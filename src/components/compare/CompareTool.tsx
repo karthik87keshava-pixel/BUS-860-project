@@ -131,20 +131,24 @@ export function CompareTool() {
   }, [state, loaded, savedId]);
 
   // ---- fetch vehicle facts (and photos) for any column we don't have yet ----
+  // An ID the server answers with null (not in the vehicle list, e.g. a mistyped or out-of-date link) is final:
+  // it is remembered and never asked for again. Before, a null left the ID "missing", so this effect re-ran on
+  // every update and asked the server about 1,000 times in a few seconds while showing "Loading vehicles…".
+  const [notFound, setNotFound] = useState<ReadonlySet<string>>(() => new Set());
   const ids = state.columns.map((c) => c.vehicleId);
   useEffect(() => {
-    const missing = [...new Set(ids)].filter((id) => !vehicles[id]);
+    const missing = [...new Set(ids)].filter((id) => !vehicles[id] && !notFound.has(id));
     if (!missing.length) return;
     fetch(`/api/vehicles/batch?ids=${missing.join(",")}`)
       .then((r) => r.json())
-      .then((d: { vehicles: (VehicleWithPhoto | null)[] }) =>
-        setVehicles((old) => {
-          const next = { ...old };
-          d.vehicles.forEach((v) => v && (next[v.id] = v));
-          return next;
-        }),
-      );
-  }, [ids.join(","), vehicles]); // eslint-disable-line react-hooks/exhaustive-deps
+      .then((d: { vehicles: (VehicleWithPhoto | null)[] }) => {
+        // the answer is in the order asked
+        const lost = missing.filter((_, i) => !d.vehicles[i]);
+        if (lost.length) setNotFound((old) => new Set([...old, ...lost]));
+        const found = d.vehicles.filter((v): v is VehicleWithPhoto => !!v);
+        if (found.length) setVehicles((old) => ({ ...old, ...Object.fromEntries(found.map((v) => [v.id, v])) }));
+      });
+  }, [ids.join(","), vehicles, notFound]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const shared: SharedInputs = useMemo(() => ({ ...defaultShared(currentYear()), ...state.shared }), [state.shared]);
 
@@ -258,7 +262,16 @@ export function CompareTool() {
 
   const needCharging = cols.some((c) => c.pending);
   const lowest = needCharging ? null : lowestCost(cols.map((c) => c.result));
-  const loading = state.columns.length > cols.length;
+  const lostColumns = state.columns.some((c) => notFound.has(c.vehicleId));
+  const loading = state.columns.some((c) => !vehicles[c.vehicleId] && !notFound.has(c.vehicleId));
+  // Take out the columns whose car can't be found; with pickAgain, open the car search to choose one instead
+  const removeLost = (pickAgain: boolean) => {
+    update((s) => {
+      s.columns = s.columns.filter((c) => !notFound.has(c.vehicleId));
+      return s;
+    });
+    if (pickAgain) setAdding(true);
+  };
 
   const addVehicle = (vehicleId: string, payment: Payment, owned = false) => {
     update((s) => {
@@ -532,6 +545,20 @@ export function CompareTool() {
       </div>
 
       {loading && <p className="mx-auto max-w-7xl px-4 text-sm text-muted sm:px-6">Loading vehicles…</p>}
+
+      {lostColumns && (
+        <div className="no-print mx-auto max-w-7xl px-4 pb-3 sm:px-6" role="alert">
+          <div className="flex max-w-4xl flex-wrap items-center gap-x-4 gap-y-2 rounded-sm border border-accent/40 bg-accent-soft px-5 py-4 text-[15px]">
+            <span>We couldn&apos;t find one of these cars. Remove it or pick it again.</span>
+            <button type="button" onClick={() => removeLost(false)} className="btn-line min-h-11 px-4 py-2 text-fg">
+              Remove it
+            </button>
+            <button type="button" onClick={() => removeLost(true)} className="btn-line min-h-11 px-4 py-2 text-fg">
+              Pick it again
+            </button>
+          </div>
+        </div>
+      )}
 
       {previous && (
         <div className="no-print mx-auto max-w-7xl px-4 pb-3 sm:px-6" role="status">
