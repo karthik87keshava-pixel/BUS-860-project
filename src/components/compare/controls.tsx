@@ -43,6 +43,10 @@ export function NumberField({
   useEffect(() => {
     if (!focused.current) setText(shown);
   }, [shown]);
+  // After leaving the box, show the value as it was used, even when the page reads the typed number differently
+  // (18 typed as ¢/kWh shows as 0.18) and so the shown value doesn't change
+  const shownNow = useRef(shown);
+  shownNow.current = shown;
 
   // Applied as the user types (once it's a complete number within the limits), and again when they leave the box
   const live = (t: string) => {
@@ -61,8 +65,12 @@ export function NumberField({
     if (typed !== null && min !== undefined && typed < min) setProblem(`That is too low, so we used the lowest we can: ${limitText(min)}.`);
     else if (typed !== null && max !== undefined && typed > max) setProblem(`That is too high, so we used the highest we can: ${limitText(max)}.`);
     else setProblem("");
-    if (v !== value) onChange(v);
-    else setText(shown);
+    if (v !== value) {
+      onChange(v);
+      setTimeout(() => {
+        if (!focused.current) setText(shownNow.current);
+      }, 0);
+    } else setText(shown);
   };
 
   return (

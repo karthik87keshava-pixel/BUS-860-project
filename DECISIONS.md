@@ -290,3 +290,9 @@ Some carmaker sites block automated tools, so the owner had Claude in Chrome rea
 - **Checked on the carmaker's page from here:** Toyota, Lexus, Honda, Nissan, Infiniti, Hyundai, Genesis, GM (2026 warranty booklet), Cadillac, Stellantis (Jeep, Ram), Volkswagen, MINI, Mercedes-Benz, Land Rover, Polestar warranty. The rest come from research that read search summaries of the carmakers' pages, because those sites are blocked here (e.g. Ferrari, Bentley, Rolls-Royce, Acura, Audi, BMW, Kia, Subaru, Mazda, Tesla, Rivian, Lucid). Brands with no schedule found use 12 months / 16,000 km.
 - **Effect at 15,000 km a year over 5 years:** most cars +$950 (the tire swaps); Hyundai Tucson −$250 (longer warranty); Genesis GV70 −$1,586; BMW X3 −$780. At 5,000 km a year, a Toyota or Subaru rises about $1,700.
 - Every new number is editable in the full breakdown: service schedule, yearly and extra visit prices, free maintenance years, basic warranty years, tire swaps per year.
+
+## 2026-12-10: Gas and electricity price boxes instead of the gas slider
+
+- Asked by the team: the "Try changing" panel now has a **Gas price** box ($/L, regular) and, beside it, an **Electricity price** box ($/kWh, home, all-in), in place of the gas price slider.
+- They edit the same numbers as "Fine-tune the numbers", so the share link and the table follow. Premium gas moves by the same amount as regular, as the slider did. Typing 18 in the electricity box is read as 18¢ ($0.180/kWh), and the page says so. "Reset to defaults" resets both.
+- Layout only; no default or formula changed.

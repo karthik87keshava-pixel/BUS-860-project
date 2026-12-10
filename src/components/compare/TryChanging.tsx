@@ -6,6 +6,7 @@ import { breakEvenKm } from "@/lib/breakeven";
 import { resolveColumn, type SharedInputs } from "@/lib/calc";
 import { distance, money } from "@/lib/format";
 import { useUnits } from "@/lib/units";
+import { gasFromTyped } from "@/lib/units-guard";
 import { costOf, findTip, resaleRange, resaleShare, resaleTieShare, resultWith, yearlyForShare, type Basis, type WhatIfCar } from "@/lib/whatif";
 import type { Col } from "./CompareGrid";
 import { NumberField } from "./controls";
@@ -31,6 +32,7 @@ export function TryChanging({
   pair,
   setDistance,
   setGas,
+  setElectricity,
   setRates,
   setDownPayment,
   onReset,
@@ -44,12 +46,15 @@ export function TryChanging({
   pair: { winner: number; rival: number };
   setDistance: (kmYear: number) => void;
   setGas: (offset: number) => void;
+  setElectricity: (dollarsPerKwh: number | null) => void;
   setRates: (rates: (number | null)[]) => void;
   setDownPayment: (amount: number | null) => void;
   onReset: () => void;
   footnote?: React.ReactNode;
 }) {
   const { units } = useUnits();
+  const [gasTypedNote, setGasNote] = useState<string | null>(null);
+  const [elecTypedNote, setElecNote] = useState<string | null>(null);
   // The tipping points re-run the calculation many times; they follow just after the slider moves, so dragging stays smooth
   const later = useDeferredValue({ cols, shared });
   const W = cols[pair.winner];
@@ -122,7 +127,9 @@ export function TryChanging({
     ? `The ${riv} wins if you drive ${tips.km.rivalWinsAbove ? "more" : "less"} than ${distance(tips.km.km, units)} a year.`
     : `The ${win} stays cheaper anywhere from ${distance(1000, units)} to ${distance(100000, units)} a year.`;
   const gasNote =
-    tips.gas !== null ? `The ${riv} wins if regular gas is ${tips.gasHigher ? "above" : "below"} $${tips.gas.toFixed(2)} a litre.` : stays;
+    tips.gas !== null
+      ? `The ${riv} wins if regular gas is ${tips.gasHigher ? "above" : "below"} $${tips.gas.toFixed(2)} a litre.`
+      : `The ${win} stays cheaper with regular gas anywhere from $${(defaults.gasRegular - GAS_RANGE).toFixed(2)} to $${(defaults.gasRegular + GAS_RANGE).toFixed(2)} a litre.`;
   // Interest rate: one slider for every loan and lease, as a shift from our estimates
   const bases = rateBases(cols, shared);
   const firstFin = bases.findIndex((b) => b !== null);
@@ -174,7 +181,7 @@ export function TryChanging({
           Reset to defaults
         </button>
       </div>
-      <p className="mt-1 text-sm text-muted">Drag a slider and every number on the page updates. Your distance stays as you answered when you reset.</p>
+      <p className="mt-1 text-sm text-muted">Drag a slider or type a price, and every number on the page updates. Your distance stays as you answered when you reset.</p>
 
       <div className="mt-4 border-b border-line pb-4">
         <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
@@ -208,19 +215,63 @@ export function TryChanging({
           ends={[distance(KM_MIN, units), distance(KM_MAX, units)]}
           note={kmNote}
         />
-        {usesGas && (
-          <Slider
-            label="Gas price (regular and premium)"
-            value={`$${shared.gasRegular.toFixed(2)}/L regular${Math.abs(gasOffset) >= 0.005 ? ` (${gasOffset > 0 ? "+" : "−"}$${Math.abs(gasOffset).toFixed(2)})` : ""}`}
-            min={-GAS_RANGE}
-            max={GAS_RANGE}
-            step={GAS_STEP}
-            at={Math.min(GAS_RANGE, Math.max(-GAS_RANGE, Math.round(gasOffset / GAS_STEP) * GAS_STEP))}
-            onChange={setGas}
-            ends={[`−$${GAS_RANGE.toFixed(2)}/L`, `+$${GAS_RANGE.toFixed(2)}/L`]}
-            note={gasNote}
-          />
-        )}
+      </div>
+      <div className="mt-4 border-b border-line pb-4">
+        <div className="grid grid-cols-2 gap-3 text-sm">
+          <div>
+            <span className="block font-semibold">Gas price</span>
+            <NumberField
+              label="Gas price, regular, dollars a litre"
+              value={shared.gasRegular}
+              changed={Math.abs(gasOffset) >= 0.0005}
+              onChange={(x) => {
+                const r = gasFromTyped(x);
+                setGasNote(r.note);
+                setGas(r.dollars - defaults.gasRegular);
+              }}
+              onReset={() => {
+                setGasNote(null);
+                setGas(0);
+              }}
+              prefix="$"
+              suffix="/L"
+              decimals={3}
+              min={0}
+              max={20}
+            />
+            {gasTypedNote && <span className="mt-0.5 block text-xs text-accent-strong" role="status">{gasTypedNote}</span>}
+          </div>
+          <div>
+            <span className="block font-semibold">Electricity price</span>
+            <NumberField
+              label="Home electricity price, dollars a kWh"
+              value={shared.electricityHome}
+              changed={Math.abs(shared.electricityHome - defaults.electricityHome) >= 0.00005}
+              onChange={(x) => {
+                // Someone who types 18 means 18¢, not $18 a kWh
+                const r = x >= 2 ? { dollars: Math.round(x * 100) / 10000, note: `Read as $${(x / 100).toFixed(3)}/kWh` } : { dollars: x, note: null };
+                setElecNote(r.note);
+                setElectricity(r.dollars);
+              }}
+              onReset={() => {
+                setElecNote(null);
+                setElectricity(null);
+              }}
+              prefix="$"
+              suffix="/kWh"
+              decimals={3}
+              min={0}
+              max={200}
+            />
+            {elecTypedNote && <span className="mt-0.5 block text-xs text-accent-strong" role="status">{elecTypedNote}</span>}
+          </div>
+        </div>
+        <p className="mt-1 text-sm leading-snug text-muted">
+          {usesGas ? gasNote : "No car here uses gas."} Premium gas moves by the same amount. Electricity is the all-in home price
+          {cols.some((c) => c.v.fuelType === "ev" || c.v.fuelType === "phev") ? "." : "; no car here plugs in."}
+        </p>
+      </div>
+      <div className="mt-4">
         {firstFin >= 0 && (
           <Slider
             label={rateLabel}

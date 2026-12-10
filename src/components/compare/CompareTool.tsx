@@ -420,7 +420,7 @@ export function CompareTool() {
     });
   const setGas = (offset: number) =>
     update((s) => {
-      const o = Math.round(offset * 100) / 100;
+      const o = Math.round(offset * 1000) / 1000;
       if (Math.abs(o) < 0.001) {
         delete s.shared.gasRegular;
         delete s.shared.gasPremium;
@@ -452,10 +452,18 @@ export function CompareTool() {
       return s;
     });
   // "Reset to defaults": the slider values go back to our estimates. The distance stays as the person answered.
+  // Home electricity typed in the "Try changing" panel, in $/kWh; null goes back to our default
+  const setElectricity = (dollars: number | null) =>
+    update((s) => {
+      if (dollars === null) delete s.shared.electricityHome;
+      else s.shared.electricityHome = dollars;
+      return s;
+    });
   const resetSliders = () =>
     update((s) => {
       delete s.shared.gasRegular;
       delete s.shared.gasPremium;
+      delete s.shared.electricityHome;
       for (const c of s.columns) {
         delete c.overrides.apr;
         delete c.overrides.leaseRate;
@@ -592,6 +600,7 @@ export function CompareTool() {
             pair={pair}
             setDistance={setDistance}
             setGas={setGas}
+            setElectricity={setElectricity}
             setRates={setRates}
             setDownPayment={setDownPayment}
             onReset={resetSliders}
