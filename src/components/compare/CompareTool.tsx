@@ -441,6 +441,16 @@ export function CompareTool() {
       });
       return s;
     });
+  // One down payment for every loan and lease (null: back to our defaults, 10% on a loan and nothing on a lease)
+  const setDownPayment = (amount: number | null) =>
+    update((s) => {
+      cols.forEach((c, i) => {
+        if (!s.columns[i] || (c.inputs.payment !== "loan" && c.inputs.payment !== "lease")) return;
+        if (amount === null) delete s.columns[i].overrides.downPayment;
+        else s.columns[i].overrides.downPayment = Math.max(0, Math.round(amount));
+      });
+      return s;
+    });
   // "Reset to defaults": the slider values go back to our estimates. The distance stays as the person answered.
   const resetSliders = () =>
     update((s) => {
@@ -451,6 +461,7 @@ export function CompareTool() {
         delete c.overrides.leaseRate;
         delete c.overrides.insurancePerYear;
         delete c.overrides.retentionYearly;
+        delete c.overrides.downPayment;
       }
       return s;
     });
@@ -582,6 +593,7 @@ export function CompareTool() {
             setDistance={setDistance}
             setGas={setGas}
             setRates={setRates}
+            setDownPayment={setDownPayment}
             onReset={resetSliders}
             footnote={
               // Each car is costed as if it did all the driving, which is not how a two-car household works

@@ -8,6 +8,7 @@ import { distance, money } from "@/lib/format";
 import { useUnits } from "@/lib/units";
 import { costOf, findTip, resaleRange, resaleShare, resaleTieShare, resultWith, yearlyForShare, type Basis, type WhatIfCar } from "@/lib/whatif";
 import type { Col } from "./CompareGrid";
+import { NumberField } from "./controls";
 
 const KM_MIN = 2000;
 const KM_MAX = 60000;
@@ -31,6 +32,7 @@ export function TryChanging({
   setDistance,
   setGas,
   setRates,
+  setDownPayment,
   onReset,
   footnote,
 }: {
@@ -43,6 +45,7 @@ export function TryChanging({
   setDistance: (kmYear: number) => void;
   setGas: (offset: number) => void;
   setRates: (rates: (number | null)[]) => void;
+  setDownPayment: (amount: number | null) => void;
   onReset: () => void;
   footnote?: React.ReactNode;
 }) {
@@ -147,6 +150,18 @@ export function TryChanging({
   const insFlips = ready && perCar.some((p) => p.insTip !== null);
   const resaleRows = ready ? cols.map((c, i) => ({ c, i, r: perCar[i].resale })).filter((x) => x.r) : [];
   const resaleFlips = resaleRows.some(({ r }) => r && r.tie >= r.lo && r.tie <= r.hi);
+  // Down payment: one amount for every loan and lease (owner's request, 2026-12-10)
+  const financedCols = cols.map((c, i) => ({ c, i })).filter(({ c }) => c.inputs.payment === "loan" || c.inputs.payment === "lease");
+  const downs = financedCols.map(({ c }) => c.inputs.downPayment);
+  const sameDown = downs.every((d) => d === downs[0]);
+  const downTyped = financedCols.length > 0 && sameDown && financedCols.every(({ c }) => "downPayment" in c.overrides);
+  const downNote = !financedCols.length
+    ? "Every car here is paid in cash, so there's no down payment."
+    : downTyped
+      ? `Used for every loan and lease.${financedCols.length < cols.length ? " Cars paid in cash are paid in full." : ""}`
+      : sameDown && financedCols.every(({ c }) => c.inputs.payment === "lease")
+        ? "Our default for a lease is nothing down. Type an amount to use it for every car."
+        : `Our default: 10% of the price on a loan, nothing down on a lease (now ${financedCols.map(({ c, i }) => `${names[i]} ${money(c.inputs.downPayment)}`).join(", ")}). Type an amount to use it for every loan and lease.`;
   const flipHint = (flips: boolean) => (flips ? "Can change the answer. Open to see where." : "Doesn't change the answer in this range.");
 
   return (
@@ -160,6 +175,26 @@ export function TryChanging({
         </button>
       </div>
       <p className="mt-1 text-sm text-muted">Drag a slider and every number on the page updates. Your distance stays as you answered when you reset.</p>
+
+      <div className="mt-4 border-b border-line pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+          <span className="font-semibold">Down payment</span>
+          {financedCols.length > 0 && (
+            <NumberField
+              label="Down payment for every loan and lease"
+              value={downs[0]}
+              changed={downTyped}
+              onChange={(x) => setDownPayment(x)}
+              onReset={() => setDownPayment(null)}
+              prefix="$"
+              min={0}
+              max={Math.max(0, Math.min(...financedCols.map(({ c }) => Math.round(c.inputs.price))))}
+              step={500}
+            />
+          )}
+        </div>
+        <p className="mt-1 text-sm leading-snug text-muted">{downNote}</p>
+      </div>
 
       <div className="mt-4">
         <Slider

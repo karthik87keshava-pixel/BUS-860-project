@@ -97,6 +97,12 @@ export function Verdict({
               </span>
               <span className="title mt-2 block text-2xl">{c.pending ? "—" : value(c)}</span>
               <span className="block text-xs text-muted">{caption}</span>
+              {/* The payment itself, so a lease's lower monthly payment is plain to see beside its real cost */}
+              {!c.pending && (
+                <span className="mt-1 block text-xs text-fg">
+                  {c.result.payment === "cash" ? "Paid in cash" : `${money(c.result.monthlyPayment)} a month ${c.result.payment === "lease" ? "lease" : "loan"} payment`}
+                </span>
+              )}
               {win && <span className="eyebrow mt-1 block text-[11px] text-accent">Lowest cost</span>}
               <span className="sr-only">{names[i]}</span>
             </a>
@@ -106,6 +112,12 @@ export function Verdict({
       {!running && (
         <p className="mt-3 text-xs leading-snug text-muted">
           Real cost: everything you pay over {years} years (price, loan interest, fuel, insurance, upkeep), less what you get back when you sell the car.
+        </p>
+      )}
+      {!running && cols.some((c) => c.result.payment === "lease") && cols.some((c) => c.result.payment !== "lease") && (
+        <p className="mt-2 text-xs leading-snug text-muted">
+          Why a lease can cost about the same: its monthly payment is lower, but you hand the car back at the end, so there&rsquo;s nothing to sell. With a loan you pay more
+          each month, then get money back when you sell.
         </p>
       )}
     </section>
