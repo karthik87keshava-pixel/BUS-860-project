@@ -218,4 +218,4 @@ The five points from the professor's review that were still open after rounds 1 
 - **Not done:** the professor's point 3 is only partly met: the break-even lines compare the cheapest car with the next cheapest, which is not always the electric one. The Prologue row NRCan calls "Elite" carries Honda Canada's EX price and trim names, so its name is confusing.
 
 ## 2026-12-10: Review fixes merged to the live site
-The four review-fix rounds above (user review rounds 1–3 and the professor's feedback) were merged into the live branch on the project owner's instruction. The version before them is kept as branch `backup-before-review-fixes` and tag `before-review-fixes` (commit 5b25e04), so the site can go back to it.
+The four review-fix rounds above (user review rounds 1–3 and the professor's feedback) were merged into the live branch on the project owner's instruction. The version before them is kept as branch `backup-before-review-fixes` (commit 5b25e04), so the site can go back to it.
