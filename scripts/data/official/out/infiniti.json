@@ -1,0 +1,106 @@
+{
+ "brand": "infiniti",
+ "checked": "2026-12-10",
+ "count": 9,
+ "rows": [
+  {
+   "make": "Infiniti",
+   "year": 2027,
+   "model": "QX65",
+   "trim": "Luxe",
+   "package": null,
+   "drive": null,
+   "code": "F6LX77",
+   "msrp": 66945,
+   "url": "https://www.infiniti.ca/vehicles/crossovers-suvs/qx65.html"
+  },
+  {
+   "make": "Infiniti",
+   "year": 2027,
+   "model": "QX65",
+   "trim": "Sport",
+   "package": null,
+   "drive": null,
+   "code": "F6SP77",
+   "msrp": 69945,
+   "url": "https://www.infiniti.ca/vehicles/crossovers-suvs/qx65.html"
+  },
+  {
+   "make": "Infiniti",
+   "year": 2027,
+   "model": "QX65",
+   "trim": "Autograph",
+   "package": null,
+   "drive": null,
+   "code": "F6AT77",
+   "msrp": 76245,
+   "url": "https://www.infiniti.ca/vehicles/crossovers-suvs/qx65.html"
+  },
+  {
+   "make": "Infiniti",
+   "year": 2027,
+   "model": "QX60",
+   "trim": "Luxe",
+   "package": null,
+   "drive": null,
+   "code": "J6LX77",
+   "msrp": 67945,
+   "url": "https://www.infiniti.ca/vehicles/crossovers-suvs/qx60.html"
+  },
+  {
+   "make": "Infiniti",
+   "year": 2027,
+   "model": "QX60",
+   "trim": "Sport",
+   "package": null,
+   "drive": null,
+   "code": "J6SP77",
+   "msrp": 70945,
+   "url": "https://www.infiniti.ca/vehicles/crossovers-suvs/qx60.html"
+  },
+  {
+   "make": "Infiniti",
+   "year": 2027,
+   "model": "QX60",
+   "trim": "Autograph",
+   "package": null,
+   "drive": null,
+   "code": "J6AT77",
+   "msrp": 78945,
+   "url": "https://www.infiniti.ca/vehicles/crossovers-suvs/qx60.html"
+  },
+  {
+   "make": "Infiniti",
+   "year": 2027,
+   "model": "QX80",
+   "trim": "Luxe",
+   "package": null,
+   "drive": null,
+   "code": "9CLX77",
+   "msrp": 107995,
+   "url": "https://www.infiniti.ca/vehicles/crossovers-suvs/qx80.html"
+  },
+  {
+   "make": "Infiniti",
+   "year": 2027,
+   "model": "QX80",
+   "trim": "Sport",
+   "package": null,
+   "drive": null,
+   "code": "9CSP77",
+   "msrp": 119995,
+   "url": "https://www.infiniti.ca/vehicles/crossovers-suvs/qx80.html"
+  },
+  {
+   "make": "Infiniti",
+   "year": 2027,
+   "model": "QX80",
+   "trim": "Autograph",
+   "package": null,
+   "drive": null,
+   "code": "9CAT77",
+   "msrp": 129995,
+   "url": "https://www.infiniti.ca/vehicles/crossovers-suvs/qx80.html"
+  }
+ ]
+}

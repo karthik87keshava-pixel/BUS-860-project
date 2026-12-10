@@ -11,7 +11,7 @@ import path from "node:path";
 
 const VEHICLES = path.resolve("src/data/vehicles.json");
 const OUT = path.resolve("scripts/data/official/out");
-const SOURCE_NAME = { Toyota: "Toyota Canada Build & Price", Honda: "Honda Canada Build & Price", Ford: "Ford Canada model pages", Acura: "Acura Canada Build & Price", Mazda: "Mazda Canada Build & Price", Lexus: "Lexus Canada Build & Price", Kia: "Kia Canada Build & Price", Hyundai: "Hyundai Canada Build & Price" };
+const SOURCE_NAME = { Toyota: "Toyota Canada Build & Price", Honda: "Honda Canada Build & Price", Ford: "Ford Canada model pages", Acura: "Acura Canada Build & Price", Mazda: "Mazda Canada Build & Price", Lexus: "Lexus Canada Build & Price", Kia: "Kia Canada Build & Price", Hyundai: "Hyundai Canada Build & Price", Nissan: "Nissan Canada model pages", Infiniti: "Infiniti Canada model pages" };
 
 const norm = (s) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
 const words = (s) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
