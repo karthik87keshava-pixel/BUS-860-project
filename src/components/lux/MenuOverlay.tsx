@@ -83,7 +83,6 @@ export function MenuOverlay({
                 onClick={onClose}
                 className="group flex items-baseline gap-5 border-b border-line py-5 sm:gap-8"
               >
-                <span className="w-8 shrink-0 font-display text-2xl italic text-accent">{["I", "II", "III", "IV", "V"][i]}</span>
                 <span className="title text-3xl text-fg transition-colors group-hover:text-accent sm:text-5xl">{l.label}</span>
                 <span className="prose-serif ml-auto hidden italic text-muted md:block">{l.note}</span>
               </Link>

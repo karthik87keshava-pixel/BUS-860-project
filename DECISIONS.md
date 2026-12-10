@@ -234,3 +234,4 @@ Built from points 1–4, 11 and 12 of the team's improvement list. **No change t
 - The money charts now sit under the verdict instead of behind a button.
 - Tests: 90 pass. `npm run lint` and `npm run build` pass.
 - **Not done from the list:** points 5–10 and 13–15.
+- **2026-12-10: Clearer wording, no Roman numerals (owner's request).** "a month, after resale" is now "real cost a month", with one line under the car tiles saying what real cost means (everything you pay, less what you get back when you sell). The grid row reads "Real cost per month". The Roman numerals (I, II, III…) are gone from the menu and the two numbered lists on the home page; the titles now lead.

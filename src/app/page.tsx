@@ -13,7 +13,6 @@ import { DATA_INFO } from "@/lib/vehicles-server";
 // The example uses live photos; refresh the page once a day
 export const revalidate = 86400;
 
-const ROMAN = ["I", "II", "III", "IV", "V", "VI"];
 
 const COSTS = [
   { title: "Price and payments", text: "The price with 5% GST, plus loan interest or lease payments, for the years you keep the car." },
@@ -208,8 +207,7 @@ export default async function Home() {
           <ol className="mt-16 grid gap-x-16 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
             {COSTS.map((c, i) => (
               <Reveal as="li" key={c.title} delay={(i % 3) * 120} className="border-t border-line-strong pt-7">
-                <span className="font-display text-3xl italic text-accent">{ROMAN[i]}</span>
-                <h3 className="title mt-4 text-lg">{c.title}</h3>
+                <h3 className="title text-xl">{c.title}</h3>
                 <p className="prose-serif mt-3 text-muted">{c.text}</p>
               </Reveal>
             ))}
@@ -344,11 +342,10 @@ export default async function Home() {
             {[
               ["Pick up to four cars", "Search, or choose year, make, model and version. Then pick loan, lease or cash."],
               ["Answer a few quick questions", "How far you drive, when you drive, how long you'll keep the car and where you live."],
-              ["Compare like for like", "One clear answer, the real cost after resale, per month and per km, and a year-by-year chart."],
+              ["Compare like for like", "One clear answer: the real cost once you sell the car, per month and per km, and a year-by-year chart."],
             ].map(([title, text], i) => (
               <Reveal as="li" key={title} delay={i * 140} className="text-center">
-                <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-line-strong font-display text-2xl italic text-accent">{ROMAN[i]}</span>
-                <h3 className="title mt-6 text-lg">{title}</h3>
+                <h3 className="title text-xl">{title}</h3>
                 <p className="prose-serif mx-auto mt-3 max-w-xs text-muted">{text}</p>
               </Reveal>
             ))}

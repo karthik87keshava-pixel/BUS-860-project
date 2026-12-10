@@ -37,9 +37,9 @@ export function Verdict({
   const value = (c: Col) =>
     metric === "month" ? money(total(c) / c.result.months) : metric === "km" ? perDistance(total(c) / Math.max(1, c.result.totalKm), units) : money(total(c));
   const caption = {
-    month: running ? "a month to run" : "a month, after resale",
-    km: running ? "to run" : "after resale",
-    total: running ? `to run over ${years} years` : `over ${years} years, after resale`,
+    month: running ? "a month to run" : "real cost a month",
+    km: running ? "to run" : "real cost",
+    total: running ? `to run over ${years} years` : `real cost over ${years} years`,
   }[metric];
   const tabs: [Metric, string][] = [
     ["month", "Per month"],
@@ -103,6 +103,11 @@ export function Verdict({
           );
         })}
       </div>
+      {!running && (
+        <p className="mt-3 text-xs leading-snug text-muted">
+          Real cost: everything you pay over {years} years (price, loan interest, fuel, insurance, upkeep), less what you get back when you sell the car.
+        </p>
+      )}
     </section>
   );
 }

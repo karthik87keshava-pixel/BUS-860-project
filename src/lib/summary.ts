@@ -58,7 +58,7 @@ export function summarySentence(cars: SummaryCar[], years: number, basis: "net" 
     return (
       (c.result.priceExcluded
         ? `Over ${period}, the ${c.fullName} costs about ${money(Math.round(c.result.netCost / 100) * 100)} to run, or about ${money(Math.round(c.result.perMonth / 10) * 10)} a month (purchase price not included).`
-        : `Over ${period}, the ${c.fullName} costs about ${money(Math.round(c.result.netCost / 100) * 100)} after resale, or about ${money(Math.round(c.result.perMonth / 10) * 10)} a month.`) + dealNotes(cars)
+        : `Over ${period}, the ${c.fullName} has a real cost of about ${money(Math.round(c.result.netCost / 100) * 100)} once you sell it, or about ${money(Math.round(c.result.perMonth / 10) * 10)} a month.`) + dealNotes(cars)
     );
   }
 

@@ -9,7 +9,7 @@ const r = (o: Partial<ColumnResult>): ColumnResult =>
 describe("summary sentence", () => {
   it("one car: net cost and cost per month", () => {
     expect(summarySentence([{ fullName: "2025 Toyota RAV4 Hybrid AWD", shortName: "Toyota RAV4", result: r({ netCost: 56240.4, perMonth: 937.34 }) }], 5, "net")).toBe(
-      "Over 5 years, the 2025 Toyota RAV4 Hybrid AWD costs about $56,200 after resale, or about $940 a month.",
+      "Over 5 years, the 2025 Toyota RAV4 Hybrid AWD has a real cost of about $56,200 once you sell it, or about $940 a month.",
     );
   });
   it("names the cheapest car, the saving, and why a cheaper-to-run car loses", () => {

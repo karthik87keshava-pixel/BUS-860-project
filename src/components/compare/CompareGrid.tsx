@@ -722,7 +722,7 @@ function summaryRows({ cols, units, years, lowest, monthly, winterMonths }: Summ
       : [
           monthly
             ? { label: `Your real cost over ${period}`, val: (c: Col) => wait(c, money(c.result.netCost)) }
-            : { label: "Average per month, after resale", val: (c: Col) => wait(c, money(c.result.perMonth)) },
+            : { label: "Real cost per month", val: (c: Col) => wait(c, money(c.result.perMonth)) },
           { label: units === "km" ? "Per kilometre" : "Per mile", val: (c: Col) => wait(c, perDistance(c.result.perKm, units)) },
           { label: "Running costs only", val: (c: Col) => wait(c, money(c.result.runningCost)) },
         ]),
