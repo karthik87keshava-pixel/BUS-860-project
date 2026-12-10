@@ -4,7 +4,7 @@
 //
 // Rows are left out, not guessed, when:
 // - the price is blank (all-in, dealer-offer or "see dealer" prices were left blank by the collector);
-// - the site did not show a model year (BMW, Tesla);
+// - the site did not show a model year (most BMW rows, Tesla);
 // - only some trims of a model were found and the cheapest one is missing, so the row's starting price would be
 //   too high (see PARTIAL below).
 import fs from "node:fs";
@@ -23,7 +23,7 @@ const PARTIAL = [
 ];
 
 // Lists that start above the cheapest trim: rows naming a trim that isn't listed keep their estimate
-const INCOMPLETE = new Set(["Porsche|2027|Taycan"]);
+const INCOMPLETE = new Set(["Porsche|2027|Taycan", "BMW|2027|i5 Sedan", "BMW|2027|i7 Sedan", "BMW|2027|iX3"]);
 
 // The carmaker's model name → our model family (plus words the matcher needs: body, powertrain)
 const MODEL = {
@@ -88,6 +88,13 @@ function convert(make, year, rawModel, rawTrim, rawDrive) {
   const cab = trim.match(/^(.*?)\s+((?:Regular|Double|Crew) Cab.*)$/);
   if (cab) [trim, pkg] = [cab[1], cab[2]];
   const drive = /AWD|4WD/.test(rawDrive) ? "AWD" : /FWD|RWD|2WD/.test(rawDrive) ? "2WD" : null;
+  if (make === "BMW") {
+    // The fuel ratings write "xDrive60" where BMW Canada writes "60 xDrive" (i7); the i3 and iX3 rows use BMW's order
+    if (/^i7\b/.test(model)) trim = trim.replace(/^(\d+) xDrive$/, "xDrive$1");
+    // The fuel ratings put the iX3, iX4 and iX5 in one "iX" family; keep the number so only "iX3 50 xDrive" rows match
+    const ix = model.match(/^iX(\d)$/);
+    if (ix) [model, trim, desc, variant] = ["iX", `${ix[1]} ${trim}`, `iX${ix[1]} ${trim}`, ix[1]];
+  }
   return { make, year, model, trim, package: pkg, drive, ...(desc ? { desc } : {}), ...(variant ? { variant } : {}) };
 }
 

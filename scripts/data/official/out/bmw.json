@@ -1,0 +1,64 @@
+{
+ "brand": "bmw",
+ "checked": "2026-12-10",
+ "count": 4,
+ "rows": [
+  {
+   "make": "BMW",
+   "year": 2027,
+   "model": "iX",
+   "trim": "3 50 xDrive",
+   "package": null,
+   "drive": "AWD",
+   "desc": "iX3 50 xDrive",
+   "variant": "3",
+   "incomplete": true,
+   "code": "",
+   "msrp": 75900,
+   "freight": 3470,
+   "dealerFee": 595,
+   "url": "https://configure.bmw.ca/en_CA/configure/NA5"
+  },
+  {
+   "make": "BMW",
+   "year": 2027,
+   "model": "i3 Sedan",
+   "trim": "50 xDrive",
+   "package": null,
+   "drive": "AWD",
+   "code": "",
+   "msrp": 74900,
+   "freight": 3470,
+   "dealerFee": 595,
+   "url": "https://configure.bmw.ca/en_CA/configure/NA0/2733"
+  },
+  {
+   "make": "BMW",
+   "year": 2027,
+   "model": "i5 Sedan",
+   "trim": "xDrive40",
+   "package": null,
+   "drive": "AWD",
+   "incomplete": true,
+   "code": "",
+   "msrp": 83900,
+   "freight": 3470,
+   "dealerFee": 595,
+   "url": "https://configure.bmw.ca/en_CA/configure/G60/2753"
+  },
+  {
+   "make": "BMW",
+   "year": 2027,
+   "model": "i7 Sedan",
+   "trim": "xDrive60",
+   "package": null,
+   "drive": "AWD",
+   "incomplete": true,
+   "code": "",
+   "msrp": 155500,
+   "freight": 3470,
+   "dealerFee": 595,
+   "url": "https://configure.bmw.ca/en_CA/configure/G70/2771"
+  }
+ ]
+}

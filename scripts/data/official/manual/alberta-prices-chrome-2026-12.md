@@ -623,9 +623,9 @@ Freight/PDI shown: 3470
 | | X7 | xDrive40i | AWD | 119500 | 3470 | 595 | https://configure.bmw.ca/en_CA/configure/G07/27G0 | |
 | | X7 | M60i xDrive | AWD | 141500 | 3470 | 595 | https://configure.bmw.ca/en_CA/configure/G07/27G0 | |
 | | XM | Label | | 220000 | 3470 | 595 | https://configure.bmw.ca/en_CA/configure/G09/27XM | |
-| | iX3 | 50 xDrive | AWD | 75900 | 3470 | 595 | https://configure.bmw.ca/en_CA/configure/NA5 | |
+| 2027 | iX3 | 50 xDrive | AWD | 75900 | 3470 | 595 | https://configure.bmw.ca/en_CA/configure/NA5 | Year from legal note on https://www.bmw.ca/en/all-models/x-series/ix3/bmw-ix3.html ("2027 BMW iX3 50 model") |
 | | iX4 | 50 xDrive | AWD | 79900 | 3470 | 595 | https://configure.bmw.ca/en_CA/configure/NA7/27D0 | |
-| | i3 Sedan | 50 xDrive | AWD | 74900 | 3470 | 595 | https://configure.bmw.ca/en_CA/configure/NA0/2733 | |
+| 2027 | i3 Sedan | 50 xDrive | AWD | 74900 | 3470 | 595 | https://configure.bmw.ca/en_CA/configure/NA0/2733 | Year from legal note on https://www.bmw.ca/en/all-models/3-series/sedan/bmw-i3-sedan.html ("2027 BMW i3 50 xDrive Sedan") |
 | | 2 Series Coupe | 230i xDrive | AWD | 51500 | | | https://configure.bmw.ca/en_CA/configure/G42/2721 | Price Overview opened on M240i only (freight 3470, admin 595) |
 | | 2 Series Coupe | M240i xDrive | AWD | 63500 | 3470 | 595 | https://configure.bmw.ca/en_CA/configure/G42/2721 | |
 | | 3 Series Sedan | 330 xDrive | AWD | 61500 | 3470 | 595 | https://configure.bmw.ca/en_CA/configure/G50/2730 | |
@@ -643,12 +643,12 @@ Freight/PDI shown: 3470
 | | M4 Cabriolet | M4 Competition | | 116500 | 3470 | 595 | https://configure.bmw.ca/en_CA/configure/G83 | |
 | | 5 Series Sedan | 530i xDrive | AWD | 73900 | 3470 | 595 | https://configure.bmw.ca/en_CA/configure/G60/2750 | |
 | | 5 Series Sedan | 550e xDrive | AWD | 86900 | | | https://configure.bmw.ca/en_CA/configure/G60/2750 | |
-| | i5 Sedan | xDrive40 | AWD | 83900 | 3470 | 595 | https://configure.bmw.ca/en_CA/configure/G60/2753 | |
+| 2027 | i5 Sedan | xDrive40 | AWD | 83900 | 3470 | 595 | https://configure.bmw.ca/en_CA/configure/G60/2753 | Year from legal note on https://www.bmw.ca/en/all-models/bmw-i/i5/bmw-i5-overview.html ("2027 BMW i5 xDrive40 model") |
 | | i5 Sedan | M60 xDrive | AWD | 95900 | | | https://configure.bmw.ca/en_CA/configure/G60/2753 | |
 | | M5 Sedan | M5 | | 142900 | 3470 | 595 | https://configure.bmw.ca/en_CA/configure/G90 | |
 | | M5 Touring | M5 | | 147900 | 3470 | 595 | https://configure.bmw.ca/en_CA/configure/G99 | |
 | | 7 Series Sedan | 740 xDrive M Sport Edition | AWD | 154500 | 3470 | 595 | https://configure.bmw.ca/en_CA/configure/G70/277A | |
-| | i7 Sedan | 60 xDrive | AWD | 155500 | 3470 | 595 | https://configure.bmw.ca/en_CA/configure/G70/2771 | |
+| 2027 | i7 Sedan | 60 xDrive | AWD | 155500 | 3470 | 595 | https://configure.bmw.ca/en_CA/configure/G70/2771 | Year from legal note on https://www.bmw.ca/en/all-models/7-series/sedan/bmw-i7-sedan.html ("2027 BMW i7 60 xDrive model") |
 | | iX, i4, X5 (current), X5 M, 2 Series Gran Coupe, M2, i7 M70 | | | | | | https://www.bmw.ca/en/all-models.html | No configurator link found on the model list, or variant not shown in configurator engine list |
 
 ## Audi
@@ -816,7 +816,7 @@ Freight/PDI shown: not shown (site lists a "Freight and PDI" fee type but no amo
 
 | Year | Model | Trim | Drive | MSRP | Freight | Admin fee | Page URL | Notes |
 |---|---|---|---|---|---|---|---|---|
-| | Model 3 | Premium | RWD | 39490 | | | https://www.tesla.com/en_ca/model3/design | Cash price on design page. Model year not shown. Site banner: Premium orders paused (import quota). Fees not shown because the order step was not opened |
+| | Model 3 | Premium | RWD | 39490 | | | https://www.tesla.com/en_ca/model3/design | Cash price on design page. Model year not shown. Site banner: Premium orders paused (import quota). Fees not shown because the order step was not opened. Model year not stated on design pages or page data; new inventory near T6G 2R3 showed no cars on Dec 10, 2026 |
 | | Model 3 | Premium | AWD | 49990 | | | https://www.tesla.com/en_ca/model3/design | |
 | | Model 3 | Performance | AWD | 74990 | | | https://www.tesla.com/en_ca/model3/design | |
 | | Model Y | Model Y | RWD | | | | https://www.tesla.com/en_ca/modely/design | Shown as $45,990* tied to "$4,000 EVAP Incentive", so may include an incentive; not used |

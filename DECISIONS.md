@@ -273,3 +273,9 @@ Some carmaker sites block automated tools, so the owner had Claude in Chrome rea
 - Asked by the team: Loan / Lease / Cash buttons now sit on top of each car photo, and the editable purchase price sits under it.
 - Both places have them: the tiles in "The answer" card and the car column headers. They are the same setting, so changing one changes the other.
 - No calculation, source or default changed. Layout only.
+
+## 2026-12-10: BMW electric prices from the updated Chrome file
+
+- The team's updated file gave model years for 4 BMW rows (from BMW Canada's legal notes): 2027 iX3 50 xDrive $75,900, i3 50 xDrive $74,900, i5 xDrive40 $83,900, i7 60 xDrive $155,500. Freight and PDI $3,470.
+- The i5 eDrive40, i5 M60 and i7 xDrive50 were not in the file, so they keep our estimate instead of borrowing another version's price.
+- The other 46 BMW rows and all Tesla rows still have no model year, so they stay estimates. Tesla's site doesn't show one.
